@@ -31,7 +31,7 @@ export default function useProductStock(productId, storeId) {
       // --- Fetch sales for this product ---
       const { data: sales, error: salesError } = await supabase
         .from('dynamic_sales')
-        .select('device_id,status')
+        .select('*')
         .eq('dynamic_product_id', productId)
         .eq('store_id', storeId);
       if (salesError) throw salesError;
@@ -41,7 +41,9 @@ export default function useProductStock(productId, storeId) {
         .map(s => s.device_id)
         .filter(Boolean);
 
-      const inStockIDs = allIMEIs.filter(i => !soldIDs.includes(i));
+      const soldIDsSet = new Set(soldIDs.map(id => id.trim().toLowerCase()));
+
+      const inStockIDs = allIMEIs.filter(i => !soldIDsSet.has(i.trim().toLowerCase()));
 
       setImeis(allIMEIs);
       setSold(soldIDs);
@@ -99,7 +101,7 @@ export default function useProductStock(productId, storeId) {
       setSold(cachedSoldIDs);
       setInStock(cachedInStockIDs);
 
-      
+
     }
 
     setIsLoading(false);

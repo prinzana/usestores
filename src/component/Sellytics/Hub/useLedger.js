@@ -13,7 +13,14 @@ export const useLedger = (clientId) => {
       setLoading(true);
       const { data, error } = await supabase
         .from("warehouse_ledger")
-        .select("*, warehouse_product_id (product_name, sku)")
+        .select(`
+          *,
+          warehouse_product_id_raw:warehouse_product_id,
+          warehouse_product_id (
+            product_name,
+            sku
+          )
+        `)
         .eq("client_id", clientId)
         .order("created_at", { ascending: false })
         .limit(100);

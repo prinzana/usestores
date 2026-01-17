@@ -12,8 +12,7 @@ import {
   timestamp,
 } from '../utils';
 
-
-// ==================== SALES ====================
+// =================== SALES ====================
 export const createOfflineSale = async (
   saleData,
   storeId,
@@ -61,6 +60,59 @@ export const createOfflineSale = async (
   });
 
   return { ...sale, id: newId };
+};
+
+export const createOfflineSaleLinesBulk = async (
+  linesData,
+  storeId,
+  saleGroupOfflineId = null,
+  saleGroupClientRef = null
+) => {
+  const sid = Number(storeId);
+  if (isNaN(sid)) throw new Error("Invalid store ID");
+
+  const offlineSales = linesData.map(data => {
+    const offlineId = generateOfflineId();
+    const clientRef = saleGroupClientRef || generateClientRef();
+    const sanitizedData = sanitizeRecord(data);
+
+    return {
+      ...sanitizedData,
+      store_id: sid,
+      _offline_id: offlineId,
+      _client_ref: clientRef,
+      _offline_status: 'pending',
+      _synced: false,
+      server_id: null,
+      _sync_attempts: 0,
+      client_sale_group_ref: saleGroupOfflineId || null,
+      sold_at: sanitizedData.sold_at || timestamp(),
+      created_at: sanitizedData.created_at || timestamp(),
+      updated_at: timestamp(),
+    };
+  });
+
+  // Bulk add to local DB
+  const newIds = await db.dynamic_sales.bulkAdd(offlineSales);
+
+  // Prepare queue items
+  const queueItems = offlineSales.map((sale, index) => ({
+    entity_type: 'dynamic_sales',
+    operation: 'create',
+    entity_id: sale._offline_id,
+    store_id: sid,
+    data: { ...sale, id: newIds[index] }, // Dexie bulkAdd returns array of keys
+    status: 'pending',
+    priority: 1,
+    sync_attempts: 0,
+    client_ref: sale._client_ref,
+    created_at: timestamp(),
+  }));
+
+  // Bulk add to queue
+  await db.offline_queue.bulkAdd(queueItems);
+
+  return offlineSales.map((sale, i) => ({ ...sale, id: newIds[i] }));
 };
 
 export const createOfflineSaleGroup = async (groupData, storeId) => {
@@ -256,6 +308,40 @@ export const deleteOfflineSale = async (saleId) => {
 
   await db.dynamic_sales.delete(saleId);
   return true;
+};
+
+export const deleteAllPendingSales = async (storeId) => {
+  const sid = Number(storeId);
+  if (isNaN(sid)) return;
+
+  // 1. Get all pending sales for this store
+  const pendingSales = await db.dynamic_sales
+    .where('store_id')
+    .equals(sid)
+    .and(s => !s._synced)
+    .toArray();
+
+  if (pendingSales.length === 0) return;
+
+  const ids = pendingSales.map(s => s.id);
+  const offlineIds = pendingSales.map(s => s._offline_id).filter(Boolean);
+
+  // 2. Delete from dynamic_sales
+  await db.dynamic_sales.bulkDelete(ids);
+
+  // 3. Delete from offline_queue (only sales related)
+  // We match by entity_id which corresponds to _offline_id for sales
+  if (offlineIds.length > 0) {
+    const queueItems = await db.offline_queue
+      .where('entity_id')
+      .anyOf(offlineIds)
+      .toArray();
+
+    const queueIds = queueItems.map(q => q.queue_id);
+    if (queueIds.length > 0) {
+      await db.offline_queue.bulkDelete(queueIds);
+    }
+  }
 };
 
 

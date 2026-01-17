@@ -21,15 +21,16 @@ export function useWarehouseStats(warehouseId) {
 
     setLoading(true);
     try {
-      // Fetch inventory totals
+      // Fetch inventory totals (Focus on available usable stock)
       const { data: inventory } = await supabase
         .from("warehouse_inventory")
-        .select("quantity, available_qty")
+        .select("quantity, available_qty, damaged_qty")
         .eq("warehouse_id", warehouseId);
 
-      const totalInventory = (inventory || []).reduce((sum, i) => sum + (i.quantity || 0), 0);
+      const totalInventory = (inventory || []).reduce((sum, i) => sum + (i.available_qty || 0), 0);
+      const totalDamaged = (inventory || []).reduce((sum, i) => sum + (i.damaged_qty || 0), 0);
 
-      // Fetch client counts
+      // ... fetch client counts ...
       const { data: clients } = await supabase
         .from("warehouse_clients")
         .select("id, client_type")
@@ -39,7 +40,7 @@ export function useWarehouseStats(warehouseId) {
       const internalStores = (clients || []).filter(c => c.client_type === "SELLYTICS_STORE").length;
       const externalClients = (clients || []).filter(c => c.client_type !== "SELLYTICS_STORE").length;
 
-      // Fetch pending returns
+      // ... fetch pending returns ...
       const { data: returns } = await supabase
         .from("warehouse_return_requests")
         .select("id")
@@ -48,7 +49,7 @@ export function useWarehouseStats(warehouseId) {
 
       const pendingReturns = (returns || []).length;
 
-      // Fetch recent transfers
+      // ... fetch recent transfers ...
       const { data: transfers } = await supabase
         .from("warehouse_transfers")
         .select("id")
@@ -58,6 +59,7 @@ export function useWarehouseStats(warehouseId) {
 
       setStats({
         totalInventory,
+        damagedUnits: totalDamaged,
         internalStores,
         externalClients,
         pendingReturns,
@@ -75,9 +77,9 @@ export function useWarehouseStats(warehouseId) {
     fetchStats();
   }, [fetchStats]);
 
-  return { 
-    stats, 
-    loading, 
-    refetch: fetchStats 
+  return {
+    stats,
+    loading,
+    refetch: fetchStats
   };
 }

@@ -21,100 +21,79 @@ export default function DebtEntry({
 
 
 
-// Validation function (wrapped in useCallback)
-const validateField = useCallback((field, value) => {
-  const newErrors = { ...errors };
+  // Validation function (wrapped in useCallback)
+  const validateField = useCallback((field, value) => {
+    const newErrors = { ...errors };
 
-  switch (field) {
-    case 'customer_id':
-      if (!value || value === '') {
-        newErrors.customer_id = 'Customer is required';
-      } else {
-        delete newErrors.customer_id;
-      }
-      break;
-    case 'dynamic_product_id':
-      if (!value || value === '') {
-        newErrors.dynamic_product_id = 'Product is required';
-      } else {
-        delete newErrors.dynamic_product_id;
-      }
-      break;
-    case 'qty':
-      if (!value || value < 1) {
-        newErrors.qty = 'Quantity must be at least 1';
-      } else {
-        delete newErrors.qty;
-      }
-      break;
-    case 'owed':
-      if (value === undefined || value === null || value < 0) {
-        newErrors.owed = 'Owed amount is required';
-      } else {
-        delete newErrors.owed;
-      }
-      break;
-    case 'date':
-      if (!value) {
-        newErrors.date = 'Date is required';
-      } else {
-        delete newErrors.date;
-      }
-      break;
-    default:
-      break;
-  }
-
-  setErrors(newErrors);
-  return Object.keys(newErrors).length === 0;
-}, [errors]); // Depend on errors
-
-// Validate on blur
-const handleBlur = (field, value) => {
-  validateField(field, value);
-};
-
-// Validate all fields (wrapped in useCallback)
-const validateAll = useCallback(() => {
-  const fieldsToValidate = ['customer_id', 'dynamic_product_id', 'qty', 'owed', 'date'];
-  let allValid = true;
-  
-  fieldsToValidate.forEach(field => {
-    const isValid = validateField(field, entry[field]);
-    if (!isValid) allValid = false;
-  });
-
-  return allValid;
-}, [entry, validateField]); // Depend on entry and validateField
-
-// Expose validation to parent (optional)
-useEffect(() => {
-  if (entry.validate) {
-    validateAll();
-  }
-}, [entry.validate, validateAll]);
-
-  // Update owed automatically for unique products
-  useEffect(() => {
-    if (isUnique) {
-      const product = products.find(p => p.id === entry.dynamic_product_id);
-      if (product) {
-        const totalOwed = (product.selling_price || 0) * (entry.deviceIds?.length || 0);
-        if (entry.owed !== totalOwed) {
-          onChange(index, 'owed', totalOwed);
+    switch (field) {
+      case 'customer_id':
+        if (!value || value === '') {
+          newErrors.customer_id = 'Customer is required';
+        } else {
+          delete newErrors.customer_id;
         }
-      }
-    } else {
-      const product = products.find(p => p.id === entry.dynamic_product_id);
-      if (product) {
-        const totalOwed = (product.selling_price || 0) * (entry.qty || 1);
-        if (entry.owed !== totalOwed) {
-          onChange(index, 'owed', totalOwed);
+        break;
+      case 'dynamic_product_id':
+        if (!value || value === '') {
+          newErrors.dynamic_product_id = 'Product is required';
+        } else {
+          delete newErrors.dynamic_product_id;
         }
-      }
+        break;
+      case 'qty':
+        if (!value || value < 1) {
+          newErrors.qty = 'Quantity must be at least 1';
+        } else {
+          delete newErrors.qty;
+        }
+        break;
+      case 'owed':
+        if (value === undefined || value === null || value < 0) {
+          newErrors.owed = 'Owed amount is required';
+        } else {
+          delete newErrors.owed;
+        }
+        break;
+      case 'date':
+        if (!value) {
+          newErrors.date = 'Date is required';
+        } else {
+          delete newErrors.date;
+        }
+        break;
+      default:
+        break;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry.deviceIds?.length, entry.qty, entry.dynamic_product_id, products]);
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  }, [errors]); // Depend on errors
+
+  // Validate on blur
+  const handleBlur = (field, value) => {
+    validateField(field, value);
+  };
+
+  // Validate all fields (wrapped in useCallback)
+  const validateAll = useCallback(() => {
+    const fieldsToValidate = ['customer_id', 'dynamic_product_id', 'qty', 'owed', 'date'];
+    let allValid = true;
+
+    fieldsToValidate.forEach(field => {
+      const isValid = validateField(field, entry[field]);
+      if (!isValid) allValid = false;
+    });
+
+    return allValid;
+  }, [entry, validateField]); // Depend on entry and validateField
+
+  // Expose validation to parent (optional)
+  useEffect(() => {
+    if (entry.validate) {
+      validateAll();
+    }
+  }, [entry.validate, validateAll]);
+
 
   // Handle change with validation
   const handleChange = (field, value) => {
@@ -157,11 +136,10 @@ useEffect(() => {
             value={entry.customer_id || ''}
             onChange={(e) => handleChange('customer_id', e.target.value)}
             onBlur={(e) => handleBlur('customer_id', e.target.value)}
-            className={`w-full p-3 border rounded-lg bg-white dark:bg-gray-900 ${
-              errors.customer_id
-                ? 'border-red-500 focus:ring-2 focus:ring-red-500'
-                : 'border-gray-300 dark:border-gray-700'
-            }`}
+            className={`w-full p-3 border rounded-lg bg-white dark:bg-gray-900 ${errors.customer_id
+              ? 'border-red-500 focus:ring-2 focus:ring-red-500'
+              : 'border-gray-300 dark:border-gray-700'
+              }`}
           >
             <option value="">Select Customer</option>
             {customers.map(c => (
@@ -188,16 +166,15 @@ useEffect(() => {
                 value={entry.dynamic_product_id || ''}
                 onChange={(e) => handleChange('dynamic_product_id', e.target.value)}
                 onBlur={(e) => handleBlur('dynamic_product_id', e.target.value)}
-                className={`w-full p-3 border rounded-lg bg-white dark:bg-gray-900 ${
-                  errors.dynamic_product_id
-                    ? 'border-red-500 focus:ring-2 focus:ring-red-500'
-                    : 'border-gray-300 dark:border-gray-700'
-                }`}
+                className={`w-full p-3 border rounded-lg bg-white dark:bg-gray-900 ${errors.dynamic_product_id
+                  ? 'border-red-500 focus:ring-2 focus:ring-red-500'
+                  : 'border-gray-300 dark:border-gray-700'
+                  }`}
               >
                 <option value="">Select Product</option>
                 {products.map(p => (
                   <option key={p.id} value={p.id}>
-                    {p.name} (₦{p.selling_price || 0})
+                    {p.name} ({p.selling_price || 0})
                   </option>
                 ))}
               </select>
@@ -240,13 +217,12 @@ useEffect(() => {
             disabled={isUnique}
             onChange={(e) => handleChange('qty', parseInt(e.target.value) || 1)}
             onBlur={(e) => handleBlur('qty', parseInt(e.target.value) || 1)}
-            className={`w-full p-3 border rounded-lg ${
-              isUnique 
-                ? 'bg-gray-200 dark:bg-gray-700 cursor-not-allowed' 
-                : errors.qty
+            className={`w-full p-3 border rounded-lg ${isUnique
+              ? 'bg-gray-200 dark:bg-gray-700 cursor-not-allowed'
+              : errors.qty
                 ? 'border-red-500 focus:ring-2 focus:ring-red-500 bg-white dark:bg-gray-900'
                 : 'border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900'
-            }`}
+              }`}
           />
           {errors.qty && !isUnique && (
             <div className="flex items-center gap-1 mt-1 text-red-500 text-xs">
@@ -267,11 +243,10 @@ useEffect(() => {
             value={entry.owed}
             onChange={(e) => handleChange('owed', parseFloat(e.target.value) || 0)}
             onBlur={(e) => handleBlur('owed', parseFloat(e.target.value) || 0)}
-            className={`w-full p-3 border rounded-lg bg-white dark:bg-gray-900 ${
-              errors.owed
-                ? 'border-red-500 focus:ring-2 focus:ring-red-500'
-                : 'border-gray-300 dark:border-gray-700'
-            }`}
+            className={`w-full p-3 border rounded-lg bg-white dark:bg-gray-900 ${errors.owed
+              ? 'border-red-500 focus:ring-2 focus:ring-red-500'
+              : 'border-gray-300 dark:border-gray-700'
+              }`}
           />
           {errors.owed && (
             <div className="flex items-center gap-1 mt-1 text-red-500 text-xs">
@@ -303,11 +278,10 @@ useEffect(() => {
             value={entry.date}
             onChange={(e) => handleChange('date', e.target.value)}
             onBlur={(e) => handleBlur('date', e.target.value)}
-            className={`w-full p-3 border rounded-lg bg-white dark:bg-gray-900 ${
-              errors.date
-                ? 'border-red-500 focus:ring-2 focus:ring-red-500'
-                : 'border-gray-300 dark:border-gray-700'
-            }`}
+            className={`w-full p-3 border rounded-lg bg-white dark:bg-gray-900 ${errors.date
+              ? 'border-red-500 focus:ring-2 focus:ring-red-500'
+              : 'border-gray-300 dark:border-gray-700'
+              }`}
           />
           {errors.date && (
             <div className="flex items-center gap-1 mt-1 text-red-500 text-xs">
@@ -335,7 +309,7 @@ useEffect(() => {
         </div>
       )}
 
-      {/* Unique Product Device IDs */}
+      {/* Unique Product Product IDs */}
       {isUnique && (
         <div className="mt-6">
           <DeviceIdSection

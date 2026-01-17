@@ -28,13 +28,13 @@ const createEmptyLine = () => ({
 export default function useCheckoutState() {
   // Lines state
   const [lines, setLines] = useState([createEmptyLine()]);
-  
+
   // Payment state
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [selectedCustomerName, setSelectedCustomerName] = useState('');
   const [emailReceipt, setEmailReceipt] = useState(false);
-  
+
   // Scanner target
   const [scannerTargetLineId, setScannerTargetLineId] = useState(null);
 
@@ -63,13 +63,13 @@ export default function useCheckoutState() {
   const updateLine = useCallback((lineId, updatesOrFn) => {
     setLines(prev => prev.map(line => {
       if (line.id !== lineId) return line;
-      
+
       if (typeof updatesOrFn === 'function') {
         const result = updatesOrFn(line);
         if (result === null) return null;
         return result;
       }
-      
+
       return { ...line, ...updatesOrFn };
     }).filter(Boolean));
   }, []);
@@ -78,7 +78,7 @@ export default function useCheckoutState() {
   const setLineProduct = useCallback((lineId, product) => {
     setLines(prev => prev.map(line => {
       if (line.id !== lineId) return line;
-      
+
       return {
         ...line,
         dynamic_product_id: product.id,
@@ -94,7 +94,7 @@ export default function useCheckoutState() {
   const addDeviceRow = useCallback((lineId) => {
     setLines(prev => prev.map(line => {
       if (line.id !== lineId) return line;
-      
+
       return {
         ...line,
         deviceRows: [...(line.deviceRows || []), createEmptyDeviceRow()]
@@ -106,17 +106,17 @@ export default function useCheckoutState() {
   const updateDeviceRow = useCallback((lineId, rowKey, updates) => {
     setLines(prev => prev.map(line => {
       if (line.id !== lineId) return line;
-      
+
       const newDeviceRows = (line.deviceRows || []).map(row => {
         if (row.key !== rowKey) return row;
         return { ...row, ...updates };
       });
-      
+
       const populatedCount = newDeviceRows.filter(r => r.deviceId).length;
-      const newQuantity = line.isUnique 
+      const newQuantity = line.isUnique
         ? Math.max(1, populatedCount)
         : line.quantity;
-      
+
       return {
         ...line,
         deviceRows: newDeviceRows,
@@ -129,26 +129,26 @@ export default function useCheckoutState() {
   const removeDeviceRow = useCallback((lineId, rowKey) => {
     setLines(prev => prev.map(line => {
       if (line.id !== lineId) return line;
-      
+
       let newDeviceRows = (line.deviceRows || []).filter(row => row.key !== rowKey);
-      
+
       if (line.isUnique && newDeviceRows.length === 0) {
         newDeviceRows = [createEmptyDeviceRow()];
       }
-      
+
       if (newDeviceRows.length === 0 && !line.dynamic_product_id) {
         return null;
       }
-      
+
       if (newDeviceRows.length === 0) {
         newDeviceRows = [createEmptyDeviceRow()];
       }
-      
+
       const populatedCount = newDeviceRows.filter(r => r.deviceId).length;
-      const newQuantity = line.isUnique 
+      const newQuantity = line.isUnique
         ? Math.max(1, populatedCount)
         : line.quantity;
-      
+
       return {
         ...line,
         deviceRows: newDeviceRows,
@@ -169,7 +169,7 @@ export default function useCheckoutState() {
             return r.deviceId && r.deviceId.toLowerCase() === normalized.toLowerCase();
           });
         }
-        return (line.deviceRows || []).some(r => 
+        return (line.deviceRows || []).some(r =>
           r.deviceId && r.deviceId.toLowerCase() === normalized.toLowerCase()
         );
       });
@@ -231,7 +231,7 @@ export default function useCheckoutState() {
       }
 
       const deviceRows = [...(line.deviceRows || [createEmptyDeviceRow()])];
-      
+
       let slotIdx = -1;
       if (targetRowKey && !shouldClearOriginal) {
         slotIdx = deviceRows.findIndex(r => r.key === targetRowKey);
@@ -285,10 +285,10 @@ export default function useCheckoutState() {
     });
   }, []);
 
-  // Check for duplicate device ID
+  // Check for duplicate Product ID
   const hasDuplicateDevice = useCallback((deviceId, excludeLineId = null, excludeRowKey = null) => {
     const normalized = deviceId.trim().toLowerCase();
-    
+
     return lines.some(line => {
       if (excludeLineId !== null && line.id === excludeLineId) {
         return (line.deviceRows || []).some(r => {
@@ -296,7 +296,7 @@ export default function useCheckoutState() {
           return r.deviceId && r.deviceId.toLowerCase() === normalized;
         });
       }
-      return (line.deviceRows || []).some(r => 
+      return (line.deviceRows || []).some(r =>
         r.deviceId && r.deviceId.toLowerCase() === normalized
       );
     });
@@ -326,20 +326,20 @@ export default function useCheckoutState() {
   // Load from existing sale (for editing)
   const loadFromSale = useCallback((sale) => {
     const saleLines = sale.lines || [];
-    
+
     const loadedLines = saleLines.map((l, i) => {
       const deviceIds = (l.deviceIds || l.device_id || '').split(',').filter(Boolean);
       const deviceSizes = (l.deviceSizes || l.device_size || '').split(',').filter(Boolean);
-      
+
       const deviceRows = deviceIds.length > 0
         ? deviceIds.map((id, index) => ({
-            key: `${Date.now()}-${i}-${index}`,
-            deviceId: id.trim(),
-            deviceSize: deviceSizes[index]?.trim() || '',
-            isScanned: true
-          }))
+          key: `${Date.now()}-${i}-${index}`,
+          deviceId: id.trim(),
+          deviceSize: deviceSizes[index]?.trim() || '',
+          isScanned: true
+        }))
         : [createEmptyDeviceRow()];
-      
+
       return {
         id: Date.now() + i,
         dynamic_product_id: l.dynamic_product_id,
@@ -351,7 +351,7 @@ export default function useCheckoutState() {
         isQuantityManual: l.isQuantityManual || false
       };
     });
-    
+
     setLines(loadedLines.length > 0 ? loadedLines : [createEmptyLine()]);
     setPaymentMethod(sale.payment_method || 'Cash');
     setSelectedCustomerId(sale.customer_id || null);
@@ -368,32 +368,32 @@ export default function useCheckoutState() {
     emailReceipt,
     totalAmount,
     scannerTargetLineId,
-    
+
     // Setters
     setLines,
     setPaymentMethod,
     setSelectedCustomerId,
     setSelectedCustomerName,
     setEmailReceipt,
-    
+
     // Line actions
     addLine,
     removeLine,
     updateLine,
     setLineProduct,
-    
+
     // Device row actions
     addDeviceRow,
     updateDeviceRow,
     removeDeviceRow,
-    
+
     // Barcode handling
     applyBarcode,
     hasDuplicateDevice,
-    
+
     // Scanner
     openScanner,
-    
+
     // Form actions
     resetForm,
     loadFromSale,

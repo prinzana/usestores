@@ -253,6 +253,50 @@ export const queueImeiUpdate = async (
   });
 };
 
+// Cache generic log entries
+export const cacheLogEntries = async (logs, storeId) => {
+  if (!logs?.length) return;
+
+  const flattenedLogs = logs.map(log => ({
+    ...log,
+    dynamic_product_name: log.dynamic_product?.name || log.dynamic_product_name || '',
+    dynamic_product_id: log.dynamic_product?.id || log.dynamic_product_id,
+    store_id: Number(storeId),
+    _offline_status: 'synced',
+  }));
+
+  await db.product_inventory_adjustments_logs.bulkPut(flattenedLogs);
+};
+
+// Get cached logs (generic)
+export const getLogEntries = async (storeId, productId = null) => {
+  const sid = Number(storeId);
+  const pid = productId ? Number(productId) : null;
+
+  if (isNaN(sid)) return [];
+
+  let collection = db.product_inventory_adjustments_logs.where('store_id').equals(sid);
+
+  if (pid) {
+    collection = collection.and(log => log.dynamic_product_id === pid);
+  }
+
+  return collection.reverse().sortBy('created_at');
+};
+
+// Delete a single cached log entry
+export const deleteLogEntry = async (logId) => {
+  if (!logId) return;
+  await db.product_inventory_adjustments_logs.delete(logId);
+};
+
+// Clear all cached logs for a store
+export const clearLogEntries = async (storeId) => {
+  const sid = Number(storeId);
+  if (isNaN(sid)) return;
+  await db.product_inventory_adjustments_logs.where('store_id').equals(sid).delete();
+};
+
 export const fetchRestockHistory = async (productId, storeId) => {
   try {
     const { data, error } = await supabase
@@ -265,43 +309,18 @@ export const fetchRestockHistory = async (productId, storeId) => {
     if (error) throw error;
 
     const logs = data || [];
-
-    // Cache in Dexie
-  const flattenedLogs = logs.map(log => ({
-  ...log,
-  dynamic_product_name: log.dynamic_product?.name || '',
-  dynamic_product_id: log.dynamic_product?.id || log.dynamic_product_id,
-  store_id: storeId,
-  _offline_status: 'synced',
-}));
-
-await db.product_inventory_adjustments_logs.bulkPut(flattenedLogs);
-
+    await cacheLogEntries(logs, storeId); // Use new helper
 
     return logs;
   } catch (err) {
     console.error('Failed to fetch restock history from Supabase, using cached data', err);
-
-    // Return cached logs if offline or error
-    return db.product_inventory_adjustments_logs
-      .where('store_id')
-      .equals(storeId)
-      .and((log) => log.dynamic_product_id === productId)
-      .reverse() // latest first
-      .sortBy('created_at');
+    return getLogEntries(storeId, productId); // Use new helper
   }
 };
 
-
-
 // Get cached restock history directly (offline-first)
 export const getCachedRestockHistory = async (productId, storeId) => {
-  return db.product_inventory_adjustments_logs
-    .where('store_id')
-    .equals(storeId)
-    .and((log) => log.dynamic_product_id === productId)
-    .reverse()
-    .sortBy('created_at');
+  return getLogEntries(storeId, productId);
 };
 
 // Queue a new restock history adjustment for offline syncing
@@ -367,6 +386,10 @@ const inventoryCache = {
   queueImeiUpdate,
   getLastSync,
   queueAdjustment,
+  cacheLogEntries,
+  getLogEntries,
+  deleteLogEntry,
+  clearLogEntries,
 };
 
 export default inventoryCache;

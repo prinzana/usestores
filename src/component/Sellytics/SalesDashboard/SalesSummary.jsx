@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import SalesTable from "./Component/SalesTable";
 import SalesChartModal from "./Component/SalesChartModal";
 import DateFilters from "./Component/DateFilters";
@@ -6,6 +7,7 @@ import PresetButtons from "./Component/PresetButtons";
 import Pagination from "./Component/Pagination";
 import SalesSummaryCard from "./Component/SalesSummaryCard";
 import InventoryMovementCard from "./Component/InventoryMovementCard";
+import SyncStatusBadge from "./Component/SyncStatusBadge";
 
 import useSalesData from "./hooks/useSalesData";
 import useSalesFilters from "./hooks/useSalesFilters";
@@ -18,8 +20,15 @@ import { exportCSV, exportPDF } from "./utils";
 export default function SalesDashboard() {
   const { preferredCurrency } = useCurrency();
 
-  // Load sales data
-  const { sales, loading: salesLoading } = useSalesData();
+  // Load sales data and connection status
+  const {
+    sales,
+    loading: salesLoading,
+    isOnline,
+    isSyncing,
+    pendingSyncCount,
+    lastSyncTime
+  } = useSalesData();
 
   // Filter sales by date/search
   const {
@@ -32,7 +41,7 @@ export default function SalesDashboard() {
     setSearchQuery,
     applyPreset,
   } = useSalesFilters(sales);
-  
+
   // Pagination
   const { pageData, currentPage, setCurrentPage, pageCount } = usePagination(filteredSales, 50);
 
@@ -46,6 +55,12 @@ export default function SalesDashboard() {
   // Export functions
   const handleDownloadCSV = () => exportCSV(filteredSales, preferredCurrency);
   const handleDownloadPDF = () => exportPDF(filteredSales, preferredCurrency);
+
+  const handleSync = () => {
+    // Sync logic will be triggered by existing auto-sync or manual click
+    // For now we rely on the component's internal logic or manual refresh
+    window.location.reload();
+  };
 
   if (salesLoading) {
     return (
@@ -61,7 +76,48 @@ export default function SalesDashboard() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 px-3 sm:px-4 py-4 sm:py-6">
       <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
-        
+
+        {/* Header Section */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+              Sales Dashboard
+            </h1>
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+              Track and analyze your store sales performance
+            </p>
+          </div>
+
+          <SyncStatusBadge
+            isOnline={isOnline}
+            isSyncing={isSyncing}
+            pendingSyncCount={pendingSyncCount}
+            lastSyncTime={lastSyncTime}
+            onSyncClick={handleSync}
+            compact
+          />
+        </div>
+
+        {/* Offline Status Bar */}
+        <AnimatePresence mode="wait">
+          {(!isOnline || pendingSyncCount > 0) && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <SyncStatusBadge
+                isOnline={isOnline}
+                isSyncing={isSyncing}
+                pendingSyncCount={pendingSyncCount}
+                lastSyncTime={lastSyncTime}
+                onSyncClick={handleSync}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Compact Filters Section */}
         <div className="bg-white dark:bg-gray-800 rounded-lg sm:rounded-xl border border-gray-200 dark:border-gray-700 p-3 sm:p-4 shadow-sm">
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
@@ -83,13 +139,11 @@ export default function SalesDashboard() {
 
         {/* Sales Summary Section */}
         <div>
-       
           <SalesSummaryCard metrics={salesMetrics} />
         </div>
 
         {/* Inventory Movement Section */}
         <div>
-         
           <InventoryMovementCard restockMetrics={restockMetrics} />
         </div>
 
@@ -97,7 +151,7 @@ export default function SalesDashboard() {
         <div className="p-3 sm:p-4 bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 
                         dark:from-indigo-900/30 dark:via-purple-900/20 dark:to-pink-900/15 
                         rounded-lg sm:rounded-xl shadow-lg border border-indigo-200 dark:border-indigo-800/50">
-          
+
           <h2 className="text-sm sm:text-base font-bold text-indigo-700 dark:text-indigo-400 text-center mb-3 sm:mb-4">
             Exports & Analytics
           </h2>
@@ -114,8 +168,8 @@ export default function SalesDashboard() {
                               flex items-center justify-center group-hover:bg-green-200 dark:group-hover:bg-green-800/50 
                               transition-colors">
                 <svg className="w-4 h-4 sm:w-5 sm:h-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} 
-                        d="M12 10v6m-4-3h8m5 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                    d="M12 10v6m-4-3h8m5 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
               </div>
               <p className="text-xs sm:text-sm font-bold text-gray-800 dark:text-white">CSV</p>
@@ -133,8 +187,8 @@ export default function SalesDashboard() {
                               flex items-center justify-center group-hover:bg-red-200 dark:group-hover:bg-red-800/50 
                               transition-colors">
                 <svg className="w-4 h-4 sm:w-5 sm:h-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} 
-                        d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
               </div>
               <p className="text-xs sm:text-sm font-bold text-gray-800 dark:text-white">PDF</p>
@@ -152,8 +206,8 @@ export default function SalesDashboard() {
                               flex items-center justify-center group-hover:bg-indigo-200 dark:group-hover:bg-indigo-800/50 
                               transition-colors">
                 <svg className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} 
-                        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
               </div>
               <p className="text-xs sm:text-sm font-bold text-gray-800 dark:text-white">Chart</p>
@@ -177,10 +231,10 @@ export default function SalesDashboard() {
         {/* Pagination */}
         {pageCount > 1 && (
           <div className="flex justify-center">
-            <Pagination 
-              currentPage={currentPage} 
-              setCurrentPage={setCurrentPage} 
-              pageCount={pageCount} 
+            <Pagination
+              currentPage={currentPage}
+              setCurrentPage={setCurrentPage}
+              pageCount={pageCount}
             />
           </div>
         )}

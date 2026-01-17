@@ -49,9 +49,9 @@ export default function useReceivableEntries() {
       const daysOverdue = Math.floor((new Date() - new Date(entry.date)) / (1000 * 60 * 60 * 24));
       const matchesAging = agingFilter
         ? (agingFilter === '0-30' && daysOverdue <= 30) ||
-          (agingFilter === '31-60' && daysOverdue > 30 && daysOverdue <= 60) ||
-          (agingFilter === '61-90' && daysOverdue > 60 && daysOverdue <= 90) ||
-          (agingFilter === '90+' && daysOverdue > 90)
+        (agingFilter === '31-60' && daysOverdue > 30 && daysOverdue <= 60) ||
+        (agingFilter === '61-90' && daysOverdue > 60 && daysOverdue <= 90) ||
+        (agingFilter === '90+' && daysOverdue > 90)
         : true;
 
       return matchesSearch && matchesAging;

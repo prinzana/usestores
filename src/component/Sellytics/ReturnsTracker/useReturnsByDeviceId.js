@@ -106,7 +106,7 @@ export function useReturnsByDeviceId({ storeId }) {
         }
 
         if (!sales || sales.length === 0) {
-          throw new Error(`No sales found for device ID: ${deviceIdQuery}`);
+          throw new Error(`No sales found for Product ID: ${deviceIdQuery}`);
         }
 
         salesData = [];
@@ -126,7 +126,7 @@ export function useReturnsByDeviceId({ storeId }) {
         });
 
         if (salesData.length === 0) {
-          throw new Error(`No exact match found for device ID: ${deviceIdQuery}`);
+          throw new Error(`No exact match found for Product ID: ${deviceIdQuery}`);
         }
 
         saleGroupIds = salesData.map(s => s.sale_group_id).filter(id => id != null);
@@ -213,7 +213,7 @@ export function useReturnsByDeviceId({ storeId }) {
         return acc;
       }, {});
       const sortedReasons = Object.entries(reasonCounts)
-        .sort(([,a], [,b]) => b - a)
+        .sort(([, a], [, b]) => b - a)
         .slice(0, 5);
       setCommonReasons(sortedReasons);
     } catch (err) {

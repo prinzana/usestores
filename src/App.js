@@ -40,6 +40,7 @@ import LandingPage from "./component/Sellytics/LandingPage/LandingPage";
 
 
 import WarehouseHub from "./component/Sellytics/Hub/WarehouseHub";
+import ClientPortalManager from "./component/Sellytics/Hub/ClientPortal/ClientPortalManager";
 
 
 
@@ -49,105 +50,106 @@ import MultiSalesDashboard from "./component/Sellytics/MultiStoreDB/MultiSales/M
 
 const App = () => {
   return (
-   
-      <CurrencyProvider>
-        <Router>
-          {/* Public Routes with Navbar & Footer */} <Routes>
+
+    <CurrencyProvider>
+      <Router>
+        {/* Public Routes with Navbar & Footer */} <Routes>
           <Route
             element={
               <>
                 <Navbar />
                 <LandingFooterLayout />
 
-                
+
               </>
             }
           >
-              <Route path="/login" element={<Login />} />
-              <Route path="/forgot-password" element={<Forgotpassword />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/team-signup" element={<TeamSignup />} />
-     
+            <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<Forgotpassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/team-signup" element={<TeamSignup />} />
+
             <Route path="/register" element={<Registration />} />
-             
-            </Route>
- 
-            <Route path="/" element={<LandingPage />} />
-              <Route path="/warehouse" element={<WarehouseLanding />} />
-            
-            {/* Private / Authenticated Routes (no shared layout) */}
-         
-            
-              <Route path="/adminregister" element={<AdminRegistration />} />
-              <Route path="/admin" element={<Admins />} />
-              <Route path="/regdashboard" element={<RegisteredDashboards />} />
-              <Route path="/dashboard" element={<StoreDashboard />} />
-              <Route path="/admin-dashboard" element={<AdminHome />} />
-              <Route path="/team-dashboard" element={<StoreUsersHome />} />
 
-           
-           
-              
-              <Route path="/owner-dashboard" element={<MultiStoreDashboard />} />
-           
-              <Route path="/payment" element={<SellyticsPayment />} />
-      
-           
-            
-              <Route path="/rec" element={<ReceiptModules />} />
-              <Route path="/qrcodes" element={<ReceiptQRCode />} />
-              <Route path="/receipts/:receiptId" element={<ReceiptQRCodeWrapper />} />
-              <Route path="/receipt/:receipt_id" element={<ReceiptView />} />
-              <Route path="/upgrade" element={<PricingFeatures />} />
-              <Route path="/shareholders" element={<ShareholderModule />} />
-             
-              <Route path="/ano" element={<MultiSalesDashboard/>} />
-           
+          </Route>
 
-            {/* Warehouse Module Routes – Wrapped in WarehouseProvider */}
-          
-       
-      
-  
-              <Route path="/c" element={<WarehouseHub/>} />
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/warehouse" element={<WarehouseLanding />} />
 
-              
-              {/* Add more warehouse sub-routes here in the future */}
-        
-          </Routes>
+          {/* Private / Authenticated Routes (no shared layout) */}
 
-          {/* Global Toaster */}
-          <Toaster
-            position="top-center"
-            reverseOrder={false}
-            gutter={8}
-            containerStyle={{ top: 20 }}
-            toastOptions={{
-              duration: 4000,
-              style: {
-                background: "#1e293b",
-                color: "#fff",
-                borderRadius: "12px",
-                padding: "12px 16px",
-                fontSize: "15px",
-              },
-              success: {
-                icon: "",
-                style: { background: "#10b981" },
-              },
-              error: {
-                icon: "×",
-                style: { background: "#ef4444" },
-              },
-              loading: {
-                icon: "MagnifyingGlass",
-                style: { background: "#f59e0b" },
-              },
-            }}
-          />
-        </Router>
-      </CurrencyProvider>
- 
+
+          <Route path="/adminregister" element={<AdminRegistration />} />
+          <Route path="/admin" element={<Admins />} />
+          <Route path="/regdashboard" element={<RegisteredDashboards />} />
+          <Route path="/dashboard" element={<StoreDashboard />} />
+          <Route path="/admin-dashboard" element={<AdminHome />} />
+          <Route path="/team-dashboard" element={<StoreUsersHome />} />
+
+
+
+
+          <Route path="/owner-dashboard" element={<MultiStoreDashboard />} />
+
+          <Route path="/payment" element={<SellyticsPayment />} />
+
+
+
+          <Route path="/rec" element={<ReceiptModules />} />
+          <Route path="/qrcodes" element={<ReceiptQRCode />} />
+          <Route path="/receipts/:receiptId" element={<ReceiptQRCodeWrapper />} />
+          <Route path="/receipt/:receipt_id" element={<ReceiptView />} />
+          <Route path="/upgrade" element={<PricingFeatures />} />
+          <Route path="/shareholders" element={<ShareholderModule />} />
+
+          <Route path="/ano" element={<MultiSalesDashboard />} />
+
+
+          {/* Warehouse Module Routes – Wrapped in WarehouseProvider */}
+
+
+
+
+          <Route path="/c" element={<WarehouseHub />} />
+          <Route path="/portal/:token" element={<ClientPortalManager />} />
+
+
+          {/* Add more warehouse sub-routes here in the future */}
+
+        </Routes>
+
+        {/* Global Toaster */}
+        <Toaster
+          position="top-center"
+          reverseOrder={false}
+          gutter={8}
+          containerStyle={{ top: 20 }}
+          toastOptions={{
+            duration: 4000,
+            style: {
+              background: "#1e293b",
+              color: "#fff",
+              borderRadius: "12px",
+              padding: "12px 16px",
+              fontSize: "15px",
+            },
+            success: {
+              icon: "",
+              style: { background: "#10b981" },
+            },
+            error: {
+              icon: "×",
+              style: { background: "#ef4444" },
+            },
+            loading: {
+              icon: "MagnifyingGlass",
+              style: { background: "#f59e0b" },
+            },
+          }}
+        />
+      </Router>
+    </CurrencyProvider>
+
   );
 };
 

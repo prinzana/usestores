@@ -28,7 +28,7 @@ export default function ReturnsTable({
             <th className="p-4 text-left">Receipt Code</th>
             <th className="p-4 text-left">Customer</th>
             <th className="p-4 text-left">Product</th>
-            <th className="p-4 text-left">Device ID</th>
+            <th className="p-4 text-left">Product ID</th>
             <th className="p-4 text-right">Qty</th>
             <th className="p-4 text-right">Amount</th>
             <th className="p-4 text-left">Remark</th>

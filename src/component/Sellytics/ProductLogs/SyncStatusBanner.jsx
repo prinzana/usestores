@@ -3,7 +3,7 @@
  * Shows sync status with progress bar
  */
 import React from 'react';
-import {  WifiOff, RefreshCw, Clock } from 'lucide-react';
+import { WifiOff, RefreshCw, Clock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -26,8 +26,8 @@ export default function SyncStatusBanner({
         animate={{ height: 'auto', opacity: 1 }}
         exit={{ height: 0, opacity: 0 }}
         className={`
-          ${isOnline 
-            ? 'bg-gradient-to-r from-indigo-600 to-purple-600' 
+          ${isOnline
+            ? 'bg-indigo-900'
             : 'bg-gradient-to-r from-amber-500 to-orange-500'
           }
           text-white shadow-lg
@@ -56,7 +56,7 @@ export default function SyncStatusBanner({
                       Working Offline
                     </div>
                     <div className="text-xs opacity-80">
-                      {pendingCount > 0 
+                      {pendingCount > 0
                         ? `${pendingCount} change${pendingCount > 1 ? 's' : ''} pending`
                         : 'All changes saved locally'
                       }
@@ -71,7 +71,7 @@ export default function SyncStatusBanner({
                       {pendingCount} Pending Sync
                     </div>
                     <div className="text-xs opacity-80">
-                      {lastSyncTime 
+                      {lastSyncTime
                         ? `Last synced ${formatDistanceToNow(new Date(lastSyncTime))} ago`
                         : 'Ready to sync'
                       }
@@ -87,8 +87,8 @@ export default function SyncStatusBanner({
                   <motion.div
                     className="h-full bg-white"
                     initial={{ width: 0 }}
-                    animate={{ 
-                      width: `${(syncProgress.current / Math.max(syncProgress.total, 1)) * 100}%` 
+                    animate={{
+                      width: `${(syncProgress.current / Math.max(syncProgress.total, 1)) * 100}%`
                     }}
                     transition={{ duration: 0.3 }}
                   />

@@ -15,6 +15,8 @@ import { useCurrency } from "../hooks/useCurrency";
 import { computeKPIs } from "../utils/computeKPIs";
 import ProductTrendsModal from "./ProductTrendsModal";
 
+import OfflineIndicator from "./OfflineIndicator";
+
 const TrendIcon = ({ direction }) => {
   if (direction === "up") return <TrendingUp className="w-4 h-4 text-green-600" />;
   if (direction === "down") return <TrendingDown className="w-4 h-4 text-red-600" />;
@@ -40,16 +42,20 @@ function aggregateSales(data, period = "daily") {
         productUrl: sale.productUrl,
         dateKey: periodKey,
         displayDate: period === "daily" ? format(date, "MMM d, yyyy") :
-                     period === "weekly" ? `Week of ${format(date, "MMM d")}` :
-                     format(date, "MMMM yyyy"),
+          period === "weekly" ? `Week of ${format(date, "MMM d")}` :
+            format(date, "MMMM yyyy"),
         quantity: 0,
         totalSales: 0,
         unitPrice: sale.unitPrice,
+        isOffline: false,
       };
     }
 
     grouped[key].quantity += sale.quantity;
     grouped[key].totalSales += sale.totalSales;
+    if (sale._offline_status === 'pending' || !sale._synced) {
+      grouped[key].isOffline = true;
+    }
   });
 
   return Object.values(grouped).sort((a, b) => new Date(b.dateKey) - new Date(a.dateKey));
@@ -155,7 +161,7 @@ export default function SalesTable({ data = [] }) {
                       <Package className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600 dark:text-indigo-400" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold text-slate-900 dark:text-white leading-tight truncate text-sm sm:text-base">
+                      <h3 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white leading-tight truncate text-sm sm:text-base">
                         <a
                           href={sale.productUrl}
                           target="_blank"
@@ -165,6 +171,7 @@ export default function SalesTable({ data = [] }) {
                         >
                           {sale.productName}
                         </a>
+                        {sale.isOffline && <OfflineIndicator status="pending" size="xs" />}
                       </h3>
                       <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 truncate">
                         {sale.displayDate}
@@ -176,10 +183,9 @@ export default function SalesTable({ data = [] }) {
                   <div className="flex items-center justify-between mt-2 sm:mt-0 sm:justify-end gap-4 sm:gap-5 flex-wrap">
                     <div className="flex items-center gap-1.5">
                       <TrendIcon direction={trendDir} />
-                      <span className={`font-medium text-xs sm:text-sm ${
-                        trendDir === 'up' ? 'text-green-600' :
+                      <span className={`font-medium text-xs sm:text-sm ${trendDir === 'up' ? 'text-green-600' :
                         trendDir === 'down' ? 'text-red-600' : 'text-gray-500'
-                      }`}>
+                        }`}>
                         {trendPercent ? `${Math.abs(trendPercent).toFixed(0)}%` : '--'}
                       </span>
                     </div>
@@ -197,7 +203,7 @@ export default function SalesTable({ data = [] }) {
                       <p className="text-sm sm:text-base font-bold text-green-600 dark:text-green-400">
                         {formatCurrency(sale.totalSales)}
                       </p>
-                       <p className="text-2xs sm:text-xs text-slate-500 dark:text-slate-400 -mt-1">
+                      <p className="text-2xs sm:text-xs text-slate-500 dark:text-slate-400 -mt-1">
                         {sale.unitPrice > 0 ? `@ ${formatCurrency(sale.unitPrice)}` : 'revenue'}
                       </p>
                     </div>

@@ -4,7 +4,6 @@ import {
   sanitizeRecord,
   timestamp,
 } from '../utils';
-import { getPendingSales } from './salesCache';
 
 // ==================== QUEUE ====================
 
@@ -38,6 +37,7 @@ export const queueOperation = async (
     created_at: timestamp(),
   });
 };
+
 
 export const getPendingQueueItems = async (storeId, maxAttempts = 5) => {
   const sid = Number(storeId);

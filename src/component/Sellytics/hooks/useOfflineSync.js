@@ -29,20 +29,6 @@ export default function useOfflineSync(onSyncComplete) {
   // Network monitoring
   // -------------------------
 
-
-  useEffect(() => {
-    if (!currentStoreId) return;
-
-    const fetchPendingSales = async () => {
-      const sales = await offlineCache.getPendingSales(currentStoreId); // ← correct one
-      setPendingSales(sales);
-    };
-
-    fetchPendingSales();
-  }, [currentStoreId]);
-
-
-
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
@@ -68,9 +54,26 @@ export default function useOfflineSync(onSyncComplete) {
 
   const updateQueueCount = useCallback(async () => {
     if (!currentStoreId) return;
-    const count = await offlineCache.getPendingSalesCount(currentStoreId);
+    const count = await offlineCache.getGlobalPendingCount(currentStoreId);
     setQueueCount(count);
-  }, [currentStoreId]); // -------------------------
+  }, [currentStoreId]);
+
+  // -------------------------
+  // Network monitoring
+  // -------------------------
+
+  useEffect(() => {
+    if (!currentStoreId) return;
+
+    const fetchInitialData = async () => {
+      const sales = await offlineCache.getPendingSales(currentStoreId);
+      setPendingSales(sales);
+      await updateQueueCount();
+    };
+
+    fetchInitialData();
+  }, [currentStoreId, updateQueueCount]);
+  // -------------------------
   // Sync single queue item
   // -------------------------
 
@@ -200,6 +203,12 @@ export default function useOfflineSync(onSyncComplete) {
           return { success: true };
         }
 
+        if (entity_type === 'stock_transfers' && operation === 'create') {
+          const { syncTransfer } = await import('../StockTransfer/stockTransferSyncHandler');
+          const result = await syncTransfer(item);
+          return result;
+        }
+
         throw new Error(`Unsupported operation: ${entity_type}.${operation}`);
       } catch (error) {
         await offlineCache.markQueueItemFailed(queue_id, error.message);
@@ -301,9 +310,16 @@ export default function useOfflineSync(onSyncComplete) {
   }, []);
 
   const clearQueue = useCallback(async () => {
-    await offlineCache.clearSyncQueue(currentStoreId);
+    // OLD: await offlineCache.clearSyncQueue(currentStoreId);
+    // NEW: Delete actual pending sales data, not just queue
+    if (offlineCache.deleteAllPendingSales) {
+      await offlineCache.deleteAllPendingSales(currentStoreId);
+    } else {
+      console.warn('deleteAllPendingSales not found on offlineCache');
+    }
+
     await updateQueueCount();
-    toast.success('Sync queue cleared');
+    toast.success('All pending sales deleted');
   }, [currentStoreId, updateQueueCount]);
 
   // -------------------------
@@ -311,7 +327,7 @@ export default function useOfflineSync(onSyncComplete) {
   // -------------------------
   useEffect(() => {
     if (isOnline && queueCount > 0 && !syncInProgress.current && !syncPaused) {
-      const timer = setTimeout(syncAll, 2000);
+      const timer = setTimeout(syncAll, 500);
       return () => clearTimeout(timer);
     }
   }, [isOnline, queueCount, syncAll, syncPaused]);

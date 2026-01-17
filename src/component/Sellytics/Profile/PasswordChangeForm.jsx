@@ -19,7 +19,7 @@ const PasswordChangeForm = ({ password, setPassword, handleChangePassword }) => 
           />
         </div>
         <button type="submit"
-          className="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-2xl hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
+          className="w-full py-4 bg-indigo-900 text-white font-bold rounded-2xl hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
           Update Password
         </button>
       </form>

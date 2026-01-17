@@ -4,12 +4,6 @@ import { FaEdit, FaTimes, FaSave } from 'react-icons/fa';
 
 
 const states = ['Lagos', 'Abuja', 'Rivers', 'Kaduna', 'Oyo', 'Kano', 'Enugu', 'Port Harcourt'];
-const currencies = [
-  { code: 'NGN', name: 'Naira (NGN)' },
-  { code: 'USD', name: 'US Dollar (USD)' },
-  { code: 'EUR', name: 'Euro (EUR)' },
-  { code: 'GBP', name: 'British Pound (GBP)' },
-];
 
 const StoreDetailsForm = ({
   storeDetails,
@@ -18,13 +12,13 @@ const StoreDetailsForm = ({
   handleInputChange,
   //logoFile,
   //setLogoFile,
- // previewUrl,
+  // previewUrl,
   //setPreviewUrl,
   handleUpdateDetails,
 
 
 }) => {
-  
+
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-xl p-8">
@@ -85,27 +79,14 @@ const StoreDetailsForm = ({
           )}
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Default Currency</label>
-          {isEditing ? (
-            <select name="default_currency" value={storeDetails.default_currency} onChange={handleInputChange}
-              className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 bg-white">
-              <option value="">Select currency</option>
-              {currencies.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
-            </select>
-          ) : (
-            <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200">
-              {currencies.find(c => c.code === storeDetails.default_currency)?.name || 'Not set'}
-            </div>
-          )}
-        </div>
+
 
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Physical Address</label>
           <textarea name="physical_address" value={storeDetails.physical_address} onChange={handleInputChange} readOnly={!isEditing} rows="3"
             className={`w-full px-4 py-3 rounded-xl border resize-none ${isEditing ? 'border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 bg-white' : 'border-slate-200 bg-slate-50 dark:bg-slate-800'} transition`} />
         </div>
-{/** 
+        {/** 
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Business Logo</label>
           {isEditing ? (
@@ -137,7 +118,7 @@ const StoreDetailsForm = ({
         {isEditing && (
           <div className="md:col-span-2 text-center">
             <button type="submit"
-              className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-2xl hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
+              className="inline-flex items-center gap-3 px-8 py-4 bg-indigo-900 text-white font-bold rounded-2xl hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
               <FaSave /> Save All Changes
             </button>
           </div>

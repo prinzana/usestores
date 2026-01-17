@@ -7,7 +7,7 @@ export default function ReturnsModal({ editing, setEditing, form, handleChange, 
 
   return (
     <motion.div
-      initial={ { opacity: 0 } }
+      initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
@@ -69,7 +69,7 @@ export default function ReturnsModal({ editing, setEditing, form, handleChange, 
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="block mb-2 font-semibold">Device ID</label>
+            <label className="block mb-2 font-semibold">Product ID</label>
             <input
               value={form.device_id || 'N/A'}
               readOnly

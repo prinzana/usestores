@@ -24,58 +24,58 @@ const initialProduct = {
   deviceSizes: [''],
 };
 
-export default function ProductForm({  onSave, onClose, isOnline }) {
+export default function ProductForm({ onSave, onClose, isOnline }) {
   const [products, setProducts] = useState([{ ...initialProduct, id: Date.now() }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentProductIndex, setCurrentProductIndex] = useState(null);
 
 
-const scanner = useScanner({
-  // 🔥 fires on EVERY scan
-  onScanItem: (item) => {
-    if (currentProductIndex === null) return;
+  const scanner = useScanner({
+    // 🔥 fires on EVERY scan
+    onScanItem: (item) => {
+      if (currentProductIndex === null) return;
 
-    setProducts(prev => {
-      const updated = [...prev];
-      const product = updated[currentProductIndex];
+      setProducts(prev => {
+        const updated = [...prev];
+        const product = updated[currentProductIndex];
 
-      if (!product.is_unique) return prev;
+        if (!product.is_unique) return prev;
 
-      // UI duplicate guard
-      if (product.deviceIds.includes(item.code)) return prev;
+        // UI duplicate guard
+        if (product.deviceIds.includes(item.code)) return prev;
 
-      updated[currentProductIndex] = {
-        ...product,
-        deviceIds: [...product.deviceIds.filter(Boolean), item.code, ''],
-        deviceSizes: [...product.deviceSizes.filter(Boolean), '', ''],
-      };
-
-      return updated;
-    });
-  },
-
-  // ✅ final confirmation (non-unique OR Done button)
-  onScanComplete: (scannedItems) => {
-    if (currentProductIndex === null) return;
-
-    setProducts(prev => {
-      const updated = [...prev];
-      const product = updated[currentProductIndex];
-
-      if (!product.is_unique && scannedItems.length > 0) {
         updated[currentProductIndex] = {
           ...product,
-          device_id: scannedItems[0].code,
-          purchase_qty: String(scannedItems.length),
+          deviceIds: [...product.deviceIds.filter(Boolean), item.code, ''],
+          deviceSizes: [...product.deviceSizes.filter(Boolean), '', ''],
         };
-      }
 
-      return updated;
-    });
+        return updated;
+      });
+    },
 
-    setCurrentProductIndex(null);
-  }
-});
+    // ✅ final confirmation (non-unique OR Done button)
+    onScanComplete: (scannedItems) => {
+      if (currentProductIndex === null) return;
+
+      setProducts(prev => {
+        const updated = [...prev];
+        const product = updated[currentProductIndex];
+
+        if (!product.is_unique && scannedItems.length > 0) {
+          updated[currentProductIndex] = {
+            ...product,
+            device_id: scannedItems[0].code,
+            purchase_qty: String(scannedItems.length),
+          };
+        }
+
+        return updated;
+      });
+
+      setCurrentProductIndex(null);
+    }
+  });
 
 
   const openScannerForProduct = (index) => {
@@ -94,63 +94,63 @@ const scanner = useScanner({
   };
 
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  if (isSubmitting) return;
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
 
-  // Basic validation
-  for (const p of products) {
-    if (!p.name.trim()) return toast.error('Product name is required');
-    if (p.is_unique && p.deviceIds.filter(Boolean).length === 0)
-      return toast.error(`"${p.name}" needs at least one device ID`);
-    if (!p.is_unique && (!p.purchase_qty || Number(p.purchase_qty) <= 0))
-      return toast.error(`"${p.name}" needs a valid quantity`);
-    if (p.is_unique && new Set(p.deviceIds.filter(Boolean).map(id => id.toLowerCase())).size < p.deviceIds.filter(Boolean).length)
-      return toast.error(`Duplicate device IDs in "${p.name}"`);
-  }
-
-  const userEmail = localStorage.getItem('user_email'); // Grab here (safe, inside submit)
-
-  setIsSubmitting(true);
-  try {
-    for (const product of products) {
-      const payload = {
-        name: product.name.trim(),
-        description: product.description?.trim() || null,
-        purchase_price: Number(product.purchase_price) || 0,
-        selling_price: Number(product.selling_price) || 0,
-        suppliers_name: product.suppliers_name?.trim() || null,
-        is_unique: product.is_unique,
-        created_by_email: userEmail || null, // ADD THIS LINE
-      };
-
-      if (product.is_unique) {
-        const ids = product.deviceIds.filter(Boolean);
-        payload.dynamic_product_imeis = ids.join(',');
-        payload.device_size = product.deviceSizes.slice(0, ids.length).join(',') || null;
-        payload.purchase_qty = ids.length;
-        payload.device_id = null;
-      } else {
-        payload.purchase_qty = Number(product.purchase_qty) || 0;
-        payload.device_id = product.device_id?.trim() || null;
-        payload.device_size = product.device_size?.trim() || null;
-        payload.dynamic_product_imeis = null;
-      }
-
-      await onSave(payload);
+    // Basic validation
+    for (const p of products) {
+      if (!p.name.trim()) return toast.error('Product name is required');
+      if (p.is_unique && p.deviceIds.filter(Boolean).length === 0)
+        return toast.error(`"${p.name}" needs at least one Product ID`);
+      if (!p.is_unique && (!p.purchase_qty || Number(p.purchase_qty) <= 0))
+        return toast.error(`"${p.name}" needs a valid quantity`);
+      if (p.is_unique && new Set(p.deviceIds.filter(Boolean).map(id => id.toLowerCase())).size < p.deviceIds.filter(Boolean).length)
+        return toast.error(`Duplicate Product IDs in "${p.name}"`);
     }
 
-    toast.success('Products saved successfully');
-    onClose();
-  } catch (err) {
-    console.error(err);
-    toast.error('Failed to save products');
-  } finally {
-    setIsSubmitting(false);
-  }
-};
+    const userEmail = localStorage.getItem('user_email'); // Grab here (safe, inside submit)
 
-  
+    setIsSubmitting(true);
+    try {
+      for (const product of products) {
+        const payload = {
+          name: product.name.trim(),
+          description: product.description?.trim() || null,
+          purchase_price: Number(product.purchase_price) || 0,
+          selling_price: Number(product.selling_price) || 0,
+          suppliers_name: product.suppliers_name?.trim() || null,
+          is_unique: product.is_unique,
+          created_by_email: userEmail || null, // ADD THIS LINE
+        };
+
+        if (product.is_unique) {
+          const ids = product.deviceIds.filter(Boolean);
+          payload.dynamic_product_imeis = ids.join(',');
+          payload.device_size = product.deviceSizes.slice(0, ids.length).join(',') || null;
+          payload.purchase_qty = ids.length;
+          payload.device_id = null;
+        } else {
+          payload.purchase_qty = Number(product.purchase_qty) || 0;
+          payload.device_id = product.device_id?.trim() || null;
+          payload.device_size = product.device_size?.trim() || null;
+          payload.dynamic_product_imeis = null;
+        }
+
+        await onSave(payload);
+      }
+
+      toast.success('Products saved successfully');
+      onClose();
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to save products');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+
   return (
     <>
       <motion.div
@@ -219,7 +219,7 @@ const handleSubmit = async (e) => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-indigo-900 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 {isSubmitting ? (
                   <>
@@ -238,32 +238,32 @@ const handleSubmit = async (e) => {
         </motion.div>
       </motion.div>
 
-   {scanner.showScanner && (
-  <ScannerModal
-    show={scanner.showScanner}
-    scannerMode={scanner.scannerMode}
-    setScannerMode={scanner.setScannerMode}
-    continuousScan={scanner.continuousScan}
-    setContinuousScan={scanner.setContinuousScan}
-    isLoading={scanner.isLoading}
-    error={scanner.error}
-    videoRef={scanner.videoRef}
-    manualInput={scanner.manualInput}
-    setManualInput={scanner.setManualInput}
-    onScanSuccess={scanner.handleCameraScan}
-    onManualSubmit={scanner.handleManualSubmit}
-    scannedItems={scanner.scannedItems}
-    removeScannedItem={scanner.removeScannedItem}
-    updateScannedItemSize={scanner.updateScannedItemSize}
-    completeScanning={scanner.completeScanning}
-    onClose={scanner.closeScanner}
-    scanningFor={scanner.scanningFor}
-    onScanItem={(code) => scanner.onScanItem({ code })}
-    onScanComplete={scanner.onScanComplete}
-    processScannedCode={scanner.processScannedCode}
-    
-  />
-)}
+      {scanner.showScanner && (
+        <ScannerModal
+          show={scanner.showScanner}
+          scannerMode={scanner.scannerMode}
+          setScannerMode={scanner.setScannerMode}
+          continuousScan={scanner.continuousScan}
+          setContinuousScan={scanner.setContinuousScan}
+          isLoading={scanner.isLoading}
+          error={scanner.error}
+          videoRef={scanner.videoRef}
+          manualInput={scanner.manualInput}
+          setManualInput={scanner.setManualInput}
+          onScanSuccess={scanner.handleCameraScan}
+          onManualSubmit={scanner.handleManualSubmit}
+          scannedItems={scanner.scannedItems}
+          removeScannedItem={scanner.removeScannedItem}
+          updateScannedItemSize={scanner.updateScannedItemSize}
+          completeScanning={scanner.completeScanning}
+          onClose={scanner.closeScanner}
+          scanningFor={scanner.scanningFor}
+          onScanItem={(code) => scanner.onScanItem({ code })}
+          onScanComplete={scanner.onScanComplete}
+          processScannedCode={scanner.processScannedCode}
+
+        />
+      )}
     </>
   );
 }

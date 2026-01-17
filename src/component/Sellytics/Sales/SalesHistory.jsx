@@ -4,14 +4,14 @@
  * @version 2.0.0
  */
 import React, { useState, useMemo } from 'react';
-import { 
-  Package, Calendar, CreditCard, User, Eye, Edit2, 
+import {
+  Package, Calendar, CreditCard, User, Eye, Edit2,
   Trash2, Hash, ChevronLeft, ChevronRight, Search, Filter
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import { toast } from 'react-toastify';
-import useCurrency  from './hooks/useCurrency';
+import useCurrency from './hooks/useCurrency';
 import CustomDropdown, { DropdownItem, DropdownSeparator } from './CustomDropdown';
 
 export default function SalesHistory({
@@ -27,28 +27,28 @@ export default function SalesHistory({
   dateFilter = 'all',
   onDateFilterChange
 }) {
-  const {formatPrice } = useCurrency();
+  const { formatPrice } = useCurrency();
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
-  
+
   // Filter sales by search
   const searchFiltered = useMemo(() => {
     if (!search) return sales;
     const lower = search.toLowerCase();
-    return sales.filter(s => 
+    return sales.filter(s =>
       s.product_name?.toLowerCase().includes(lower) ||
       s.customer_name?.toLowerCase().includes(lower) ||
       s.device_id?.toLowerCase().includes(lower)
     );
   }, [sales, search]);
-  
+
   // Filter sales by date
   const filteredByDate = useMemo(() => {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
     const monthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
-    
+
     switch (dateFilter) {
       case 'today':
         return searchFiltered.filter(s => new Date(s.sold_at) >= today);
@@ -60,12 +60,12 @@ export default function SalesHistory({
         return searchFiltered;
     }
   }, [searchFiltered, dateFilter]);
-  
+
   // Pagination
   const totalPages = Math.ceil(filteredByDate.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedSales = filteredByDate.slice(startIndex, startIndex + itemsPerPage);
-  
+
   // Totals for filtered period
   const filteredTotal = useMemo(() => {
     return filteredByDate.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
@@ -85,7 +85,7 @@ export default function SalesHistory({
 
   const handleDelete = async (sale) => {
     if (!window.confirm('Are you sure you want to delete this sale?')) return;
-    
+
     const success = await onDeleteSale(sale.id);
     if (success) {
       toast.success('Sale deleted');
@@ -126,7 +126,7 @@ export default function SalesHistory({
             className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 sm:py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           />
         </div>
-        
+
         {/* Date Filters */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           <Filter className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 flex-shrink-0" />
@@ -137,16 +137,15 @@ export default function SalesHistory({
                 onDateFilterChange?.(filter);
                 setCurrentPage(1);
               }}
-              className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium transition-colors capitalize active:scale-95 ${
-                dateFilter === filter
+              className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-medium transition-colors capitalize active:scale-95 ${dateFilter === filter
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-              }`}
+                }`}
             >
               {filter}
             </button>
           ))}
-          
+
           {/* Totals Badge */}
           <div className="ml-auto text-xs sm:text-xs font-medium text-emerald-600 dark:text-emerald-400 flex-shrink-0">
             {filteredByDate.length} • {formatPrice(filteredTotal)}
@@ -167,7 +166,7 @@ export default function SalesHistory({
             >
               <div className="flex items-center justify-between gap-2 sm:gap-3">
                 {/* Left: Product Info */}
-                <div 
+                <div
                   className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 cursor-pointer group"
                   onClick={() => onViewProduct?.(sale)}
                 >
@@ -234,7 +233,7 @@ export default function SalesHistory({
                         >
                           View Details
                         </DropdownItem>
-                        
+
                         <DropdownItem
                           icon={Package}
                           onClick={() => {
@@ -244,12 +243,12 @@ export default function SalesHistory({
                         >
                           Product Stats
                         </DropdownItem>
-                        
+
                         {sale.deviceIds?.length > 0 && (
                           <DropdownItem
                             icon={Hash}
                             onClick={() => {
-                              toast.info(`Device IDs: ${sale.deviceIds.join(', ')}`);
+                              toast.info(`Product IDs: ${sale.deviceIds.join(', ')}`);
                               close();
                             }}
                           >
@@ -272,22 +271,22 @@ export default function SalesHistory({
                           </>
                         )}
 
-                      {canDelete(sale) && (
-        <>
-          <DropdownSeparator />
-          <DropdownItem
-            icon={Trash2}
-            variant="danger"
-            onClick={() => {
-              handleDelete(sale);
-              close();
-            }}
-            disabled={!isOnline}  // ← DISABLE DELETE WHEN OFFLINE
-            className={!isOnline ? 'opacity-50 cursor-not-allowed' : ''}  // ← Visual gray-out
-          >
-            {isOnline ? 'Delete Sale' : 'Delete Sale (offline - disabled)'}
-          </DropdownItem>
-        </>
+                        {canDelete(sale) && (
+                          <>
+                            <DropdownSeparator />
+                            <DropdownItem
+                              icon={Trash2}
+                              variant="danger"
+                              onClick={() => {
+                                handleDelete(sale);
+                                close();
+                              }}
+                              disabled={!isOnline}  // ← DISABLE DELETE WHEN OFFLINE
+                              className={!isOnline ? 'opacity-50 cursor-not-allowed' : ''}  // ← Visual gray-out
+                            >
+                              {isOnline ? 'Delete Sale' : 'Delete Sale (offline - disabled)'}
+                            </DropdownItem>
+                          </>
                         )}
                       </>
                     )}
@@ -310,7 +309,7 @@ export default function SalesHistory({
           <span className="text-xs sm:text-sm text-slate-500 order-2 sm:order-1">
             {startIndex + 1}–{Math.min(startIndex + itemsPerPage, filteredByDate.length)} of {filteredByDate.length}
           </span>
-          
+
           <div className="flex items-center gap-1.5 order-1 sm:order-2">
             <button
               onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
@@ -319,11 +318,11 @@ export default function SalesHistory({
             >
               <ChevronLeft className="w-4 h-4 sm:w-4 sm:h-4" />
             </button>
-            
+
             <span className="px-2 sm:px-3 py-0.5 sm:py-1 text-xs sm:text-sm font-medium min-w-fit">
               {currentPage}/{totalPages}
             </span>
-            
+
             <button
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
@@ -335,7 +334,7 @@ export default function SalesHistory({
         </div>
       )}
 
-      
+
     </div>
   );
 }

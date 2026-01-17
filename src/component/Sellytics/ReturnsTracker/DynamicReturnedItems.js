@@ -38,11 +38,11 @@ export default function ReturnsByDeviceIdManager() {
   const onboardingSteps = [
     {
       target: '.receipt-id-query',
-      content: 'Search for sales by receipt ID to view all associated device IDs.',
+      content: 'Search for sales by receipt ID to view all associated Product IDs.',
     },
     {
       target: '.device-id-query',
-      content: 'Alternatively, search by a specific device ID.',
+      content: 'Alternatively, search by a specific Product ID.',
     },
     {
       target: '.add-return',
@@ -164,10 +164,10 @@ export default function ReturnsByDeviceIdManager() {
           }
 
           if (!sales || sales.length === 0) {
-            throw new Error(`No sales found for device ID: ${deviceIdQuery}`);
+            throw new Error(`No sales found for Product ID: ${deviceIdQuery}`);
           }
 
-          // Step 4: Filter for exact matches and generate one row per matching device ID
+          // Step 4: Filter for exact matches and generate one row per matching Product ID
           salesData = [];
           sales.forEach(sale => {
             const deviceIds = sale.device_id ? sale.device_id.split(',').map(id => id.trim()) : [];
@@ -186,7 +186,7 @@ export default function ReturnsByDeviceIdManager() {
           });
 
           if (salesData.length === 0) {
-            throw new Error(`No exact match found for device ID: ${deviceIdQuery}`);
+            throw new Error(`No exact match found for Product ID: ${deviceIdQuery}`);
           }
 
           saleGroupIds = salesData.map(s => s.sale_group_id).filter(id => id != null);
@@ -500,7 +500,7 @@ export default function ReturnsByDeviceIdManager() {
       )}
 
       <div>
-        <h2 className="text-lg font-semibold mb-4">Returns by Receipt or Device ID</h2>
+        <h2 className="text-lg font-semibold mb-4">Returns by Receipt or Product ID</h2>
 
         <div className="w-full mb-4 flex flex-col sm:flex-row gap-4">
           <input
@@ -514,7 +514,7 @@ export default function ReturnsByDeviceIdManager() {
             type="text"
             value={deviceIdQuery}
             onChange={e => setDeviceIdQuery(e.target.value)}
-            placeholder="Enter Device ID"
+            placeholder="Enter Product ID"
             className="flex-1 border px-4 py-2 rounded dark:bg-gray-900 dark:text-white device-id-query"
           />
         </div>
@@ -529,7 +529,7 @@ export default function ReturnsByDeviceIdManager() {
                     <th className="text-left px-4 py-2 border-b">Receipt ID</th>
                     <th className="text-left px-4 py-2 border-b">Customer Address</th>
                     <th className="text-left px-4 py-2 border-b">Product</th>
-                    <th className="text-left px-4 py-2 border-b">Device ID</th>
+                    <th className="text-left px-4 py-2 border-b">Product ID</th>
                     <th className="text-left px-4 py-2 border-b">Phone Number</th>
                     <th className="text-left px-4 py-2 border-b">Qty</th>
                     <th className="text-left px-4 py-2 border-b">Unit Price</th>
@@ -583,7 +583,7 @@ export default function ReturnsByDeviceIdManager() {
               <tr>
                 <th className="text-left px-4 py-2 border-b">Customer Address</th>
                 <th className="text-left px-4 py-2 border-b">Product</th>
-                <th className="text-left px-4 py-2 border-b">Device ID</th>
+                <th className="text-left px-4 py-2 border-b">Product ID</th>
                 <th className="text-left px-4 py-2 border-b">Qty</th>
                 <th className="text-left px-4 py-2 border-b">Amount</th>
                 <th className="text-left px-4 py-2 border-b">Remark</th>
@@ -677,7 +677,7 @@ export default function ReturnsByDeviceIdManager() {
               </label>
 
               <label className="block w-full">
-                <span className="font-semibold block mb-1">Device ID</span>
+                <span className="font-semibold block mb-1">Product ID</span>
                 <input
                   name="device_id"
                   value={form.device_id}

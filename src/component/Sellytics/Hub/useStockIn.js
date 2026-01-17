@@ -1,5 +1,5 @@
 // useStockIn.js - unit_cost now inserted into warehouse_inventory
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { supabase } from "../../../supabaseClient";
 import toast from "react-hot-toast";
 
@@ -12,7 +12,8 @@ export function useStockIn({ warehouseId, clientId, products, onSuccess }) {
 
   const [selectedProductId, setSelectedProductId] = useState("");
   const [quantity, setQuantity] = useState(1);
-  const [unitCost, setUnitCost] = useState(""); // ← Unit cost state
+  const [manualSerials, setManualSerials] = useState("");
+  const [unitCost, setUnitCost] = useState("");
   const [notes, setNotes] = useState("");
   const [condition, setCondition] = useState("GOOD");
   const [scannerActive, setScannerActive] = useState(false);
@@ -23,6 +24,15 @@ export function useStockIn({ warehouseId, clientId, products, onSuccess }) {
   const selectedProduct = products.find(
     (p) => p.id === Number(selectedProductId)
   );
+
+  // Helper to parse manual serials
+  const getManualSerialsArray = useCallback(() => {
+    if (!manualSerials) return [];
+    return manualSerials
+      .split(/[,;\s\n]+/)
+      .map((s) => s.trim())
+      .filter((s) => s !== "");
+  }, [manualSerials]);
 
   const startScanSession = async () => {
     if (!userEmail) {
@@ -56,15 +66,18 @@ export function useStockIn({ warehouseId, clientId, products, onSuccess }) {
   const handleScanUpdate = useCallback(
     (stats) => {
       setScanStats(stats);
-
-      if (selectedProduct?.product_type === "SERIALIZED") {
-        setQuantity(stats.unique);
-      } else if (selectedProduct?.product_type === "BATCH") {
-        setQuantity(stats.total);
-      }
     },
-    [selectedProduct?.product_type]
+    []
   );
+
+  useEffect(() => {
+    if (selectedProduct?.product_type === "SERIALIZED") {
+      const manualCount = getManualSerialsArray().length;
+      setQuantity(scanStats.unique + manualCount);
+    } else if (selectedProduct?.product_type === "BATCH" && scannerActive) {
+      setQuantity(scanStats.total);
+    }
+  }, [scanStats, manualSerials, selectedProduct?.product_type, scannerActive, getManualSerialsArray]);
 
   const handleSubmit = async () => {
     if (!selectedProductId) {
@@ -72,7 +85,11 @@ export function useStockIn({ warehouseId, clientId, products, onSuccess }) {
       return;
     }
 
-    if (quantity < 1) {
+    const currentQty = selectedProduct?.product_type === "SERIALIZED"
+      ? (scanStats.unique + getManualSerialsArray().length)
+      : quantity;
+
+    if (currentQty < 1) {
       toast.error("Quantity must be at least 1");
       return;
     }
@@ -85,23 +102,63 @@ export function useStockIn({ warehouseId, clientId, products, onSuccess }) {
     setIsSubmitting(true);
 
     try {
-      let uniqueIdentifiers = null;
+      let uniqueIdentifiers = [];
 
-      if (scannerActive && sessionId) {
-        const { data: scans, error } = await supabase
+      // 1. Get Scanned IDs
+      if (sessionId) {
+        const { data: scans, error: scanFetchError } = await supabase
           .from("warehouse_scan_events")
           .select("scanned_value")
           .eq("session_id", sessionId);
 
-        if (!error && scans?.length) {
-          uniqueIdentifiers =
-            selectedProduct?.product_type === "SERIALIZED"
-              ? [...new Set(scans.map((s) => s.scanned_value))]
-              : scans.map((s) => s.scanned_value);
+        if (!scanFetchError && scans?.length) {
+          uniqueIdentifiers = scans.map((s) => s.scanned_value);
         }
       }
 
-      // Ledger insert (unchanged)
+      // 2. Merge with Manual IDs
+      const manualArray = getManualSerialsArray();
+      uniqueIdentifiers = [...uniqueIdentifiers, ...manualArray];
+
+      let finalQty = quantity;
+      let skippedCount = 0;
+
+      if (selectedProduct?.product_type === "SERIALIZED") {
+        uniqueIdentifiers = [...new Set(uniqueIdentifiers.map(s => s.trim()))].filter(s => s);
+
+        // Global Check for Partial Success
+        if (uniqueIdentifiers.length > 0) {
+          const { data: existingSerials, error: syncError } = await supabase
+            .from("warehouse_serials")
+            .select("serial_number")
+            .in("serial_number", uniqueIdentifiers);
+
+          if (syncError) throw syncError;
+
+          if (existingSerials?.length > 0) {
+            const existingValues = existingSerials.map(s => s.serial_number);
+            uniqueIdentifiers = uniqueIdentifiers.filter(sn => !existingValues.includes(sn));
+            skippedCount = existingValues.length;
+
+            if (uniqueIdentifiers.length === 0) {
+              toast.error(`All ${skippedCount} IDs already exist in the system.`, {
+                style: { border: '1px solid #ef4444', padding: '16px', color: '#b91c1c' }
+              });
+              setIsSubmitting(false);
+              return;
+            }
+          }
+        }
+        finalQty = uniqueIdentifiers.length;
+      }
+
+      if (finalQty < 1) {
+        toast.error("Valid quantity must be at least 1.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Ledger insert
       const { error: ledgerError } = await supabase
         .from("warehouse_ledger")
         .insert({
@@ -110,16 +167,18 @@ export function useStockIn({ warehouseId, clientId, products, onSuccess }) {
           client_id: clientId,
           movement_type: "IN",
           movement_subtype: "STOCK_IN",
-          quantity,
-          unique_identifiers: uniqueIdentifiers,
-          notes: notes || "Stock received",
+          quantity: finalQty,
+          unique_identifiers: uniqueIdentifiers.length > 0 ? uniqueIdentifiers : null,
+          notes: `${skippedCount > 0 ? `(${skippedCount} duplicates skipped) ` : ""}${notes || "Stock received"}`,
           item_condition: condition,
           created_by: userEmail,
-        });
+        })
+        .select()
+        .single();
 
       if (ledgerError) throw ledgerError;
 
-      // Inventory check — now includes unit_cost in select
+      // Inventory check
       const { data: existingInv, error: fetchError } = await supabase
         .from("warehouse_inventory")
         .select("id, quantity, available_qty, damaged_qty, unit_cost")
@@ -132,52 +191,47 @@ export function useStockIn({ warehouseId, clientId, products, onSuccess }) {
         throw fetchError;
       }
 
-      // Parse unit cost (allow empty = null)
       const parsedUnitCost = unitCost === "" ? null : parseFloat(unitCost);
 
       if (existingInv) {
         const updates = {
-          quantity: existingInv.quantity + quantity,
+          quantity: existingInv.quantity + finalQty,
         };
 
         if (condition === "GOOD") {
-          updates.available_qty = existingInv.available_qty + quantity;
+          updates.available_qty = existingInv.available_qty + finalQty;
         }
 
         if (condition === "DAMAGED") {
-          updates.damaged_qty =
-            (existingInv.damaged_qty || 0) + quantity;
+          updates.damaged_qty = (existingInv.damaged_qty || 0) + finalQty;
         }
 
-        // Only update unit_cost if a new value was provided
         if (parsedUnitCost !== null) {
           updates.unit_cost = parsedUnitCost;
         }
 
-        const { error } = await supabase
+        const { error: updateError } = await supabase
           .from("warehouse_inventory")
           .update(updates)
           .eq("id", existingInv.id);
 
-        if (error) throw error;
+        if (updateError) throw updateError;
       } else {
-        // New inventory entry — now includes unit_cost
-        const { error } = await supabase
+        const { error: insertError } = await supabase
           .from("warehouse_inventory")
           .insert({
             warehouse_id: warehouseId,
             warehouse_product_id: Number(selectedProductId),
             client_id: clientId,
-            quantity,
-            available_qty: condition === "GOOD" ? quantity : 0,
-            damaged_qty: condition === "DAMAGED" ? quantity : 0,
-            unit_cost: parsedUnitCost, // ← INSERTED HERE
+            quantity: finalQty,
+            available_qty: condition === "GOOD" ? finalQty : 0,
+            damaged_qty: condition === "DAMAGED" ? finalQty : 0,
+            unit_cost: parsedUnitCost,
           });
 
-        if (error) throw error;
+        if (insertError) throw insertError;
       }
 
-      // Close scan session
       if (sessionId) {
         await supabase
           .from("warehouse_scan_sessions")
@@ -185,19 +239,42 @@ export function useStockIn({ warehouseId, clientId, products, onSuccess }) {
           .eq("id", sessionId);
       }
 
+      // Persist serials
+      if (uniqueIdentifiers.length > 0 && selectedProduct?.product_type === "SERIALIZED") {
+        const serialsToInsert = uniqueIdentifiers.map(serial => ({
+          warehouse_id: warehouseId,
+          product_id: Number(selectedProductId),
+          client_id: clientId,
+          serial_number: serial,
+          status: "IN_STOCK",
+        }));
+
+        const { error: serialError } = await supabase
+          .from("warehouse_serials")
+          .upsert(serialsToInsert, {
+            onConflict: "warehouse_id,serial_number",
+            ignoreDuplicates: true,
+          });
+
+        if (serialError) {
+          console.warn("Serial insert warning:", serialError.message);
+        }
+      }
+
       toast.success(
-        `Successfully stocked in ${quantity} unit${quantity > 1 ? "s" : ""}`
+        `Successfully stocked in ${finalQty} unit${finalQty > 1 ? "s" : ""}${skippedCount > 0 ? ` (${skippedCount} duplicates skipped)` : ""}`
       );
 
       // Reset
       setSelectedProductId("");
       setQuantity(1);
-      setUnitCost(""); // Reset unit cost
+      setUnitCost("");
       setNotes("");
       setCondition("GOOD");
       setScannerActive(false);
       setSessionId(null);
       setScanStats({ total: 0, unique: 0 });
+      setManualSerials(""); // Reset manual serials
 
       onSuccess?.();
     } catch (error) {
@@ -223,6 +300,8 @@ export function useStockIn({ warehouseId, clientId, products, onSuccess }) {
     setScannerActive,
     sessionId,
     scanStats,
+    manualSerials,
+    setManualSerials,
     isSubmitting,
     selectedProduct,
     startScanSession,

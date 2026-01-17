@@ -123,7 +123,7 @@ export default function Tracker() {
 
     // Check for duplicate in current checkout
     if (checkoutState.hasDuplicateDevice(normalizedBarcode, targetLineId, targetRowKey)) {
-      return { success: false, error: `Device ID "${normalizedBarcode}" is already in the cart` };
+      return { success: false, error: `Product ID "${normalizedBarcode}" is already in the cart` };
     }
 
     // Find product
@@ -177,7 +177,7 @@ export default function Tracker() {
   // Scanner hook
   const scanner = useScanner(handleScanSuccess);
 
-  // Handle manual device ID confirmation
+  // Handle manual Product ID confirmation
   const handleManualDeviceConfirm = useCallback(async (lineId, rowKey, deviceId) => {
     const code = deviceId?.trim();
     if (!code) return;
@@ -185,7 +185,7 @@ export default function Tracker() {
     const result = await handleScanSuccess(code, lineId, rowKey);
 
     if (!result.success) {
-      // Clear the device ID field on failure
+      // Clear the Product ID field on failure
       checkoutState.updateDeviceRow(lineId, rowKey, { deviceId: '' });
     }
 
@@ -216,22 +216,29 @@ export default function Tracker() {
           email_receipt: emailReceipt
         });
 
-        for (const line of validLines) {
+        // 1. Prepare all lines data
+        const linesPayload = validLines.map(line => {
           const deviceIds = (line.deviceRows || []).map(r => r.deviceId).filter(Boolean).join(',');
           const deviceSizes = (line.deviceRows || []).map(r => r.deviceSize).filter(Boolean).join(',');
 
-          await salesService.createSaleLine({
+          return {
             dynamic_product_id: line.dynamic_product_id,
             quantity: line.quantity,
             unit_price: line.unit_price,
+            payment_method: paymentMethod,
             device_id: deviceIds || undefined,
             device_size: deviceSizes || undefined,
-            payment_method: paymentMethod,
             customer_id: selectedCustomerId || undefined,
-            customer_name: selectedCustomerName || undefined
-          }, saleGroup.id);
+            customer_name: selectedCustomerName || undefined,
+            sale_group_id: saleGroup.id
+          };
+        });
 
-          // Update inventory
+        // 2. Bulk insert lines
+        await salesService.createSaleLinesBulk(linesPayload);
+
+        // 3. Update inventory (still iterative for now as it's read-modify-write)
+        for (const line of validLines) {
           const inv = getInventoryForProduct(line.dynamic_product_id);
           if (inv) {
             await salesService.updateInventoryQty(inv.id, inv.available_qty - line.quantity);
@@ -260,40 +267,45 @@ export default function Tracker() {
           created_at: new Date().toISOString()
         }, storeId);
 
-        // 2️⃣ Track inventory updates locally
-        const inventoryUpdates = {};
-
-        // 3️⃣ Loop through valid lines and create offline sales
-        for (const line of validLines) {
+        // 2️⃣ Prepare bulk offline payloads
+        const offlinePayloads = validLines.map(line => {
           const sanitizeValue = v => (v === null || v === undefined || v === '' ? undefined : v);
-
           const deviceIds = (line.deviceRows || []).map(r => sanitizeValue(r.deviceId)).filter(Boolean).join(',');
           const deviceSizes = (line.deviceRows || []).map(r => sanitizeValue(r.deviceSize)).filter(Boolean).join(',');
 
-          const salePayload = {
+          const payload = {
             dynamic_product_id: line.dynamic_product_id,
             quantity: line.quantity,
             unit_price: line.unit_price,
             amount: line.quantity * line.unit_price,
             payment_method: paymentMethod,
-            client_sale_group_ref: saleGroup._client_ref, // link to group
+            client_sale_group_ref: saleGroup._client_ref,
             sold_at: new Date().toISOString()
           };
 
-          if (deviceIds) salePayload.device_id = deviceIds;
-          if (deviceSizes) salePayload.device_size = deviceSizes;
-          if (selectedCustomerId) salePayload.customer_id = selectedCustomerId;
-          if (selectedCustomerName) salePayload.customer_name = selectedCustomerName;
+          if (deviceIds) payload.device_id = deviceIds;
+          if (deviceSizes) payload.device_size = deviceSizes;
+          if (selectedCustomerId) payload.customer_id = selectedCustomerId;
+          if (selectedCustomerName) payload.customer_name = selectedCustomerName;
 
-          // ✅ Create offline sale line with its own unique _offline_id
-          await offlineCache.createOfflineSale(salePayload, storeId, saleGroup._offline_id, saleGroup._client_ref);
+          return payload;
+        });
 
-          // Update cached inventory locally
+        // 3️⃣ Bulk create offline sale lines
+        await offlineCache.createOfflineSaleLinesBulk(
+          offlinePayloads,
+          storeId,
+          saleGroup._offline_id,
+          saleGroup._client_ref
+        );
+
+        // 4️⃣ Update cached inventory locally
+        const inventoryUpdates = {};
+        for (const line of validLines) {
           if (!inventoryUpdates[line.dynamic_product_id]) {
             const inv = getInventoryForProduct(line.dynamic_product_id);
             if (inv) inventoryUpdates[line.dynamic_product_id] = inv.available_qty;
           }
-
           const newQty = inventoryUpdates[line.dynamic_product_id] - line.quantity;
           await offlineCache.updateCachedInventory(line.dynamic_product_id, storeId, newQty);
           inventoryUpdates[line.dynamic_product_id] = newQty;
@@ -336,12 +348,13 @@ export default function Tracker() {
 
 
   // Delete offline sale (only allowed when online)
+  // Delete offline sale (allowed online or offline)
   const handleDeleteOfflineSale = useCallback(async (saleId) => {
-    // Prevent deletion when offline — safety first
-    if (!isOnline) {
-      toast.warn('Cannot delete pending sale while offline');
-      return false;
-    }
+    // Determine if we should delete from server (if synced) or local only (if pending)
+    // The component usually calls this for pending sales, but let's be safe.
+    // Logic: If it's a pending sale (not synced), we can delete it offline.
+
+    // Note: The UI (PendingSalesList) calls this. By definition they are pending/offline.
 
     const success = await offlineCache.deleteOfflineSale(saleId);
 
@@ -359,7 +372,7 @@ export default function Tracker() {
     }
 
     return success;
-  }, [isOnline, currentStoreId, setPendingSales, updateQueueCount]);
+  }, [currentStoreId, setPendingSales, updateQueueCount]);
 
 
 
@@ -557,7 +570,10 @@ export default function Tracker() {
                   syncProgress={syncProgress}
                   onSync={syncAll}
                   onPauseSync={syncPaused ? resumeSync : pauseSync}
-                  onClearQueue={clearQueue}
+                  onClearQueue={async () => {
+                    await clearQueue();
+                    setPendingSales([]); // Force immediate UI clear
+                  }}
                   onEditSale={handleEditPendingSale}
                   onDeleteSale={handleDeleteOfflineSale}
                   formatPrice={formatPrice}
@@ -629,13 +645,30 @@ export default function Tracker() {
               checkoutState.openScanner(lineId);
               scanner.openScanner('camera', lineId);
             }}
-            onSubmit={createSale}
+            onSubmit={async () => {
+              // 1. If we are editing an offline sale, delete the old one first, then create new
+              //    (This is simpler than "updating" for now, ensuring ID regeneration and clean state)
+              //    OR handle "update" explicitly. Given standard POS logic, voiding (deleting) and re-ringing is safe.
+              //    However, user requested "Update".
+
+              if (editingSale && !editingSale._synced) {
+                // Deleting the old pending sale
+                await offlineCache.deleteOfflineSale(editingSale.id || editingSale._offline_id);
+                // Proceed to create new sale (createSale will handle it)
+              }
+
+              await createSale();
+
+              // Clear editing state
+              setEditingSale(null);
+            }}
             onCancel={() => {
               setShowCheckoutForm(false);
               setEditingSale(null);
               checkoutState.resetForm();
             }}
             formatPrice={formatPrice}
+            isEditing={!!editingSale}
           />
         )}
       </AnimatePresence>

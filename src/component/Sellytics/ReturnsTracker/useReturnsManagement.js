@@ -76,11 +76,7 @@ export function useReturnsManagement({ storeId }) {
         if (salesError) throw new Error('Failed to fetch sales');
 
         salesData = sales;
-      } else if (deviceIdQuery)
-        
-        
-        
-        {
+      } else if (deviceIdQuery) {
         const { data: sales, error: salesError } = await supabase
           .from('dynamic_sales')
           .select(`
@@ -107,7 +103,7 @@ export function useReturnsManagement({ storeId }) {
         }
 
         if (!sales || sales.length === 0) {
-          throw new Error(`No sales found for device ID: ${deviceIdQuery}`);
+          throw new Error(`No sales found for Product ID: ${deviceIdQuery}`);
         }
 
         salesData = [];
@@ -127,7 +123,7 @@ export function useReturnsManagement({ storeId }) {
         });
 
         if (salesData.length === 0) {
-          throw new Error(`No exact match found for device ID: ${deviceIdQuery}`);
+          throw new Error(`No exact match found for Product ID: ${deviceIdQuery}`);
         }
 
         saleGroupIds = salesData.map(s => s.sale_group_id).filter(id => id != null);
@@ -143,7 +139,7 @@ export function useReturnsManagement({ storeId }) {
         throw new Error('Failed to fetch receipts: ' + receiptsError.message);
       }
 
-     const combinedData = salesData.map(sale => {
+      const combinedData = salesData.map(sale => {
         const product = sale.dynamic_product;
         const receipt = receiptsData.find(r => r.sale_group_id === sale.sale_group_id);
         const deviceIds = deviceIdQuery ? [deviceIdQuery] : (sale.device_id?.split(',').map(id => id.trim()) || []);
@@ -256,8 +252,8 @@ export function useReturnsManagement({ storeId }) {
   }, [fetchSalesAndReceipts]);
 
 
- 
-const handleChange = (e) => {
+
+  const handleChange = (e) => {
     const { name, value } = e.target;
     setForm(prev => ({ ...prev, [name]: value }));
 

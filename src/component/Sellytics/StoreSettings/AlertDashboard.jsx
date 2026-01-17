@@ -62,8 +62,8 @@ export default function UserDashboard() {
       setErrorMessage('');
       try {
         const userEmail = localStorage.getItem('user_email') ||
-                          localStorage.getItem('email') ||
-                          localStorage.getItem('email_address');
+          localStorage.getItem('email') ||
+          localStorage.getItem('email_address');
 
         if (!userEmail) {
           setErrorMessage('No user email found. Please log in.');
@@ -239,15 +239,15 @@ export default function UserDashboard() {
             <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl"></div>
             <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl"></div>
 
-            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 text-center">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full text-xs font-semibold text-white mb-6 mx-auto">
-                <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 text-center">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full text-[10px] font-semibold text-white mb-2 mx-auto">
+                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></div>
                 User Dashboard
               </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4">
+              <h1 className="text-xl sm:text-3xl font-bold text-white mb-1">
                 User Dashboard
               </h1>
-              <p className="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto">
+              <p className="text-slate-300 text-xs sm:text-sm max-w-2xl mx-auto">
                 Manage staff, alerts, employees, and monitor activity — all in one place.
               </p>
             </div>

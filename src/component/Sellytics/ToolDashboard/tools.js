@@ -25,7 +25,7 @@ import VsalesSummary from '../Ops/VsalesSummary';
 import ReceiptQRCode from '../VariexContents/ReceiptQRCode';
 import StockTransfer from './StockTransfer';
 import Sales from '../Sellytics/Sales/Sales';
-import Inventory from '../Sellytics/InventoryLogs/Inventory';
+import Inventory from '../Sellytics/InventoryLogs'; // Defaults to InventoryManager
 import ProductCatalogue from '../Sellytics/ProductLogs/ProductCatalogue';
 
 const tools = [

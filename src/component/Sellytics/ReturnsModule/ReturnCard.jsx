@@ -108,11 +108,11 @@ export default function ReturnCard({
             </span>
           </div>
 
-          {/* Device ID */}
+          {/* Product ID */}
           {returnItem.device_id && (
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 break-all">
               <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                Device ID:
+                Product ID:
               </span>{' '}
               {returnItem.device_id}
             </p>

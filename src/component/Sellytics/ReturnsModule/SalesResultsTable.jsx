@@ -11,7 +11,7 @@ export default function SalesResultsTable({ sales, onSelectItems }) {
   const [selectedIds, setSelectedIds] = useState([]);
 
   const toggleSelect = (id) => {
-    setSelectedIds(prev => 
+    setSelectedIds(prev =>
       prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
     );
   };
@@ -69,7 +69,7 @@ export default function SalesResultsTable({ sales, onSelectItems }) {
               </th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-300">Receipt</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-300">Product</th>
-              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-300">Device ID</th>
+              <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-300">Product ID</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-300">Qty</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-300">Amount</th>
               <th className="px-4 py-3 text-left text-sm font-semibold text-slate-700 dark:text-slate-300">Customer</th>

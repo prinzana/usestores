@@ -47,7 +47,7 @@ export default function PendingSalesList({
   }, 0);
 
   return (
-    <div className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 rounded-2xl border border-amber-200 dark:border-amber-800 overflow-hidden">
+    <div className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 rounded-2xl border border-amber-200 dark:border-amber-800">
       {/* Header */}
       <div className="p-4 border-b border-amber-200 dark:border-amber-800">
         <div className="flex items-center justify-between">
@@ -206,7 +206,7 @@ export default function PendingSalesList({
                     </div>
                   </div>
 
-                  {/* Device IDs */}
+                  {/* Product IDs */}
                   {(sale.device_id || sale.lines?.some(l => l.deviceIds)) && (
                     <div className="mt-2 flex flex-wrap gap-1">
                       {(sale.device_id?.split(',') || []).slice(0, 3).map((id, i) => (

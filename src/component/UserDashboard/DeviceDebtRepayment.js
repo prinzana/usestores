@@ -367,7 +367,7 @@ export default function DebtPaymentManager() {
             <div className="w-full sm:w-1/2">
               <input
                 type="text"
-                placeholder="Search by customer, product, device ID, or payment type..."
+                placeholder="Search by customer, product, Product ID, or payment type..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="w-full pl-4 pr-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-gray-900 dark:text-white"
@@ -394,7 +394,7 @@ export default function DebtPaymentManager() {
                   {[
                     { label: 'Customer', key: 'customer_name' },
                     { label: 'Product', key: 'product_name' },
-                    { label: 'Device IDs', key: null },
+                    { label: 'Product IDs', key: null },
                     { label: 'Owed', key: 'owed' },
                     { label: 'Paid', key: 'deposited' },
                     { label: 'Balance', key: 'remaining_balance' },
@@ -435,8 +435,8 @@ export default function DebtPaymentManager() {
                       d.status === 'paid'
                         ? 'bg-green-50 dark:bg-green-900'
                         : d.status === 'partial'
-                        ? 'bg-yellow-50 dark:bg-yellow-900'
-                        : 'bg-red-50 dark:bg-red-900'
+                          ? 'bg-yellow-50 dark:bg-yellow-900'
+                          : 'bg-red-50 dark:bg-red-900'
                     }
                   >
                     <td className="px-4 py-3 text-sm truncate">{d.customer_name}</td>
@@ -523,7 +523,7 @@ export default function DebtPaymentManager() {
               <span className="font-medium">Product:</span> {selectedDebt.product_name}
             </p>
             <p>
-              <span className="font-medium">Device IDs:</span>{' '}
+              <span className="font-medium">Product IDs:</span>{' '}
               {selectedDebt.deviceIds.length > 0 ? (
                 <button
                   type="button"
@@ -581,11 +581,11 @@ export default function DebtPaymentManager() {
         </div>
       )}
 
-      {/* Device IDs Modal */}
+      {/* Product IDs Modal */}
       {showDetailModal && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 p-4 z-50">
           <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-lg max-h-[90vh] overflow-y-auto dark:bg-gray-900 dark:text-white">
-            <h2 className="text-xl font-semibold mb-4">{selectedDebt?.product_name} Device IDs</h2>
+            <h2 className="text-xl font-semibold mb-4">{selectedDebt?.product_name} Product IDs</h2>
             {isLoadingSoldStatus ? (
               <div className="flex justify-center py-4">
                 <p>Loading device status...</p>
@@ -600,9 +600,8 @@ export default function DebtPaymentManager() {
                     return (
                       <li
                         key={i}
-                        className={`py-2 px-1 flex items-center justify-between ${
-                          match ? 'bg-yellow-50 dark:bg-yellow-900' : ''
-                        }`}
+                        className={`py-2 px-1 flex items-center justify-between ${match ? 'bg-yellow-50 dark:bg-yellow-900' : ''
+                          }`}
                       >
                         <div className="flex items-center">
                           <span className={match ? 'font-semibold' : ''}>{id}</span>
@@ -660,7 +659,7 @@ export default function DebtPaymentManager() {
               <span className="font-medium">Product:</span> {selectedDebt.product_name}
             </p>
             <p>
-              <span className="font-medium">Device IDs:</span>{' '}
+              <span className="font-medium">Product IDs:</span>{' '}
               {selectedDebt.deviceIds.length > 0 ? (
                 <button
                   type="button"

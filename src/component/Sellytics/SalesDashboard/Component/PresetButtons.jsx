@@ -22,7 +22,7 @@ export default function PresetButtons({ applyPreset }) {
           <button
             key={key}
             onClick={() => applyPreset(key)}
-            className="px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 
+            className="px-4 py-2.5 bg-indigo-900 hover:from-indigo-600 hover:to-indigo-700 
                        text-white font-medium rounded-lg shadow-sm hover:shadow-md 
                        transition-all active:scale-95 text-sm"
           >

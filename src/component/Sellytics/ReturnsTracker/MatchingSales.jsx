@@ -17,7 +17,7 @@ export default function MatchingSales({ queriedReceipts }) {
               <th className="text-left px-4 py-3">Receipt</th>
               <th className="text-left px-4 py-3">Customer</th>
               <th className="text-left px-4 py-3">Product</th>
-              <th className="text-left px-4 py-3">Device ID</th>
+              <th className="text-left px-4 py-3">Product ID</th>
               <th className="text-left px-4 py-3">Qty</th>
               <th className="text-left px-4 py-3">Amount</th>
             </tr>

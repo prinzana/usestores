@@ -14,7 +14,7 @@ export default function ScannerHeader({
   onClose,
 }) {
   return (
-    <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-4 text-white">
+    <div className="bg-indigo-900 p-4 text-white">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-white/20 rounded-lg">

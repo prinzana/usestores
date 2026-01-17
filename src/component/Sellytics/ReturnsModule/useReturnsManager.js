@@ -70,7 +70,7 @@ export default function useReturnsManager() {
     }
   }, [storeId]);
 
-  // Search sales by receipt ID or device ID
+  // Search sales by receipt ID or Product ID
   const searchSales = useCallback(async (receiptId, deviceId) => {
     if (!receiptId && !deviceId) {
       setQueriedSales([]);
@@ -126,7 +126,7 @@ export default function useReturnsManager() {
           const isUnique = product?.is_unique;
 
           if (isUnique && sale.device_id) {
-            // For unique products, split by device IDs
+            // For unique products, split by Product IDs
             const deviceIds = sale.device_id.split(',').map(id => id.trim()).filter(Boolean);
             return deviceIds.map(devId => ({
               id: `${sale.id}-${devId}`,
@@ -166,7 +166,7 @@ export default function useReturnsManager() {
         });
 
       } else if (deviceId) {
-        // Search by device ID
+        // Search by Product ID
         const { data: sales, error: salesError } = await supabase
           .from('dynamic_sales')
           .select(`
@@ -190,7 +190,7 @@ export default function useReturnsManager() {
         if (salesError) throw salesError;
 
         if (!sales || sales.length === 0) {
-          throw new Error(`No sales found for device ID: ${deviceId}`);
+          throw new Error(`No sales found for Product ID: ${deviceId}`);
         }
 
         // Get receipts for these sales
@@ -206,10 +206,10 @@ export default function useReturnsManager() {
           const product = sale.dynamic_product;
           const receipt = receipts?.find(r => r.sale_group_id === sale.sale_group_id);
           const deviceIds = sale.device_id?.split(',').map(id => id.trim()).filter(Boolean) || [];
-          
+
           // Filter for exact match
           const matchingIds = deviceIds.filter(id => id.toLowerCase().includes(deviceId.toLowerCase()));
-          
+
           if (matchingIds.length === 0) return [];
 
           return matchingIds.map(devId => ({

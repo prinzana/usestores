@@ -25,7 +25,7 @@ export default function RestockModal({
 
   const handleAddImei = () => {
     if (!newImei.trim()) {
-      toast.error('Please enter an IMEI/Device ID');
+      toast.error('Please enter an IMEI/Product ID');
       return;
     }
 

@@ -43,45 +43,45 @@ export default function EditSaleModal({
 
 
 
-const handleSave = async () => {
-  if (!editedSale.dynamic_product_id || editedSale.quantity <= 0 || editedSale.unit_price <= 0) {
-    toast.error('Please fill all fields correctly');
-    return;
-  }
-
- setIsSaving(true);
-
-  try {
-    const totalAmount = editedSale.quantity * editedSale.unit_price;
-    const updates = {
-      ...editedSale,
-      amount: totalAmount,
-      updated_at: new Date().toISOString(),
-    };
-
-    if (!navigator.onLine) {
-      // Offline: save locally
-      await offlineCache.updateOfflineSale(sale.id, updates);
-      toast.success('Changes saved locally — will sync when online');
-
-      // IMMEDIATE LOCAL REFRESH — shows edit instantly
-      if (typeof window !== 'undefined' && window.dispatchEvent) {
-        window.dispatchEvent(new Event('salesChanged'));
-      }
-    } else {
-      // Online: direct update
-      await onSave(updates);
-      toast.success('Sale updated successfully');
+  const handleSave = async () => {
+    if (!editedSale.dynamic_product_id || editedSale.quantity <= 0 || editedSale.unit_price <= 0) {
+      toast.error('Please fill all fields correctly');
+      return;
     }
 
-    onClose();
-  } catch (err) {
-    console.error(err);
-    toast.error('Failed to save: ' + (err.message || 'Try again'));
-  } finally {
-    setIsSaving(false);
-  }
-};
+    setIsSaving(true);
+
+    try {
+      const totalAmount = editedSale.quantity * editedSale.unit_price;
+      const updates = {
+        ...editedSale,
+        amount: totalAmount,
+        updated_at: new Date().toISOString(),
+      };
+
+      if (!navigator.onLine) {
+        // Offline: save locally
+        await offlineCache.updateOfflineSale(sale.id, updates);
+        toast.success('Changes saved locally — will sync when online');
+
+        // IMMEDIATE LOCAL REFRESH — shows edit instantly
+        if (typeof window !== 'undefined' && window.dispatchEvent) {
+          window.dispatchEvent(new Event('salesChanged'));
+        }
+      } else {
+        // Online: direct update
+        await onSave(updates);
+        toast.success('Sale updated successfully');
+      }
+
+      onClose();
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to save: ' + (err.message || 'Try again'));
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
 
 
@@ -251,11 +251,10 @@ const handleSave = async () => {
                     key={method}
                     type="button"
                     onClick={() => setEditedSale({ ...editedSale, payment_method: method })}
-                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      editedSale.payment_method === method
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200'
-                    }`}
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${editedSale.payment_method === method
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200'
+                      }`}
                   >
                     {method}
                   </button>
@@ -283,18 +282,18 @@ const handleSave = async () => {
               </select>
             </div>
 
-            {/* Device ID for unique products */}
+            {/* Product ID for unique products */}
             {selectedProduct?.is_unique && (
               <div className="space-y-2">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
                   <Hash className="w-4 h-4" />
-                  Device ID / IMEI
+                  Product ID / IMEI
                 </label>
                 <input
                   type="text"
                   value={editedSale.device_id}
                   onChange={(e) => setEditedSale({ ...editedSale, device_id: e.target.value })}
-                  placeholder="Enter device ID or IMEI"
+                  placeholder="Enter Product ID or IMEI"
                   className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500"
                 />
               </div>

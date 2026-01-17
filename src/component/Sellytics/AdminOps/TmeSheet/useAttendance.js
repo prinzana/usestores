@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../../../supabaseClient';
 import toast from 'react-hot-toast';
-import { parseISO, startOfDay,  differenceInHours, addDays, format} from 'date-fns';
+import { parseISO, startOfDay, differenceInHours, addDays, format, getWeek } from 'date-fns';
 
 export function useAttendance() {
   const [storeId, setStoreId] = useState(null);
@@ -17,18 +17,18 @@ export function useAttendance() {
 
   const userEmail = localStorage.getItem('user_email');
 
-const [, setStoreShiftHours] = useState(() => {
-  const saved = localStorage.getItem('store_shift_hours');
-  return saved ? parseFloat(saved) : 8; // default 8 hours
-});
+  const [, setStoreShiftHours] = useState(() => {
+    const saved = localStorage.getItem('store_shift_hours');
+    return saved ? parseFloat(saved) : 8; // default 8 hours
+  });
 
-// Add function to update it (admin only)
-const updateStoreShiftHours = (hours) => {
-  if (!isAdmin) return;
-  localStorage.setItem('store_shift_hours', hours.toString());
-  setStoreShiftHours(hours);
-  toast.success(`Standard shift set to ${hours} hours`);
-};
+  // Add function to update it (admin only)
+  const updateStoreShiftHours = (hours) => {
+    if (!isAdmin) return;
+    localStorage.setItem('store_shift_hours', hours.toString());
+    setStoreShiftHours(hours);
+    toast.success(`Standard shift set to ${hours} hours`);
+  };
 
 
 
@@ -57,7 +57,11 @@ const updateStoreShiftHours = (hours) => {
           .eq('email_address', userEmail)
           .eq('store_id', storeData.id)
           .maybeSingle();
-        if (existingUser) setUserId(existingUser.id);
+        if (existingUser) {
+          setUserId(existingUser.id);
+        } else {
+          console.warn('Admin user not found in store_users table. They might not be able to clock in.');
+        }
       } else {
         const { data: uData } = await supabase
           .from('store_users')
@@ -137,133 +141,133 @@ const updateStoreShiftHours = (hours) => {
 
   // Calculate stats
 
- // hooks/useAttendance.js (updated calculateStats with admin shift logic)
+  // hooks/useAttendance.js (updated calculateStats with admin shift logic)
 
-const calculateStats = useCallback((logs, permissions = [], filteredUserId = null) => {
-  const userLogs = filteredUserId 
-    ? logs.filter(l => l.user_id === filteredUserId)
-    : logs;
+  const calculateStats = useCallback((logs, permissions = [], filteredUserId = null) => {
+    const userLogs = filteredUserId
+      ? logs.filter(l => l.user_id === filteredUserId)
+      : logs;
 
-  if (userLogs.length === 0) {
-    return {
-      totalClockIns: 0,
-      totalClockOuts: 0,
-      completeAttendances: 0,
-      incompleteAttendances: 0,
-      absences: 0,
-      totalHours: '0.0',
-      averageShiftHours: '0.0',
-      overtime: '0.0',
-      deficit: '0.0',
-      storeShiftHours: 8
-    };
-  }
+    if (userLogs.length === 0) {
+      return {
+        totalClockIns: 0,
+        totalClockOuts: 0,
+        completeAttendances: 0,
+        incompleteAttendances: 0,
+        absences: 0,
+        totalHours: '0.0',
+        averageShiftHours: '0.0',
+        overtime: '0.0',
+        deficit: '0.0',
+        storeShiftHours: 8
+      };
+    }
 
-  const sortedLogs = [...userLogs].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    const sortedLogs = [...userLogs].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
-  // Group logs by day
-  const logsByDay = {};
-  sortedLogs.forEach(log => {
-    const dayKey = format(parseISO(log.timestamp), 'yyyy-MM-dd');
-    if (!logsByDay[dayKey]) logsByDay[dayKey] = [];
-    logsByDay[dayKey].push(log);
-  });
+    // Group logs by day
+    const logsByDay = {};
+    sortedLogs.forEach(log => {
+      const dayKey = format(parseISO(log.timestamp), 'yyyy-MM-dd');
+      if (!logsByDay[dayKey]) logsByDay[dayKey] = [];
+      logsByDay[dayKey].push(log);
+    });
 
-  // Admin-set expected shift length
-  const storedShift = localStorage.getItem('store_shift_hours');
-  const storeShiftHours = storedShift ? parseFloat(storedShift) : 8;
+    // Admin-set expected shift length
+    const storedShift = localStorage.getItem('store_shift_hours');
+    const storeShiftHours = storedShift ? parseFloat(storedShift) : 8;
 
-  // Approved leave dates
-  const approvedLeaves = new Set(
-    permissions
-      .filter(p => p.status === 'approved')
-      .flatMap(p => {
-        const dates = [];
-        let current = new Date(p.start_date);
-        const end = new Date(p.end_date);
-        while (current <= end) {
-          dates.push(format(current, 'yyyy-MM-dd'));
-          current = addDays(current, 1);
+    // Approved leave dates
+    const approvedLeaves = new Set(
+      permissions
+        .filter(p => p.status === 'approved')
+        .flatMap(p => {
+          const dates = [];
+          let current = new Date(p.start_date);
+          const end = new Date(p.end_date);
+          while (current <= end) {
+            dates.push(format(current, 'yyyy-MM-dd'));
+            current = addDays(current, 1);
+          }
+          return dates;
+        })
+    );
+
+    let complete = 0;
+    let incomplete = 0;
+    let totalHours = 0;
+    let attendedDays = 0;
+    let overtime = 0;
+    let deficit = 0;
+
+    // Single loop: process each day
+    Object.values(logsByDay).forEach(dayLogs => {
+      const clockIn = dayLogs.find(l => l.action === 'clock-in');
+      const clockOut = dayLogs.find(l => l.action === 'clock-out');
+
+      if (clockIn && clockOut) {
+        // Complete day
+        complete++;
+        attendedDays++;
+
+        let actualHours = differenceInHours(parseISO(clockOut.timestamp), parseISO(clockIn.timestamp));
+        // Sanitize unrealistic values
+        if (actualHours <= 0 || actualHours >= 24) {
+          actualHours = storeShiftHours;
         }
-        return dates;
-      })
-  );
 
-  let complete = 0;
-  let incomplete = 0;
-  let totalHours = 0;
-  let attendedDays = 0;
-  let overtime = 0;
-  let deficit = 0;
+        totalHours += actualHours;
 
-  // Single loop: process each day
-  Object.values(logsByDay).forEach(dayLogs => {
-    const clockIn = dayLogs.find(l => l.action === 'clock-in');
-    const clockOut = dayLogs.find(l => l.action === 'clock-out');
-
-    if (clockIn && clockOut) {
-      // Complete day
-      complete++;
-      attendedDays++;
-
-      let actualHours = differenceInHours(parseISO(clockOut.timestamp), parseISO(clockIn.timestamp));
-      // Sanitize unrealistic values
-      if (actualHours <= 0 || actualHours >= 24) {
-        actualHours = storeShiftHours;
+        // Calculate overtime/deficit
+        const diff = actualHours - storeShiftHours;
+        if (diff > 0) {
+          overtime += diff;
+        } else if (diff < 0) {
+          deficit += Math.abs(diff);
+        }
+      } else if (clockIn) {
+        // Incomplete day — assume full shift
+        incomplete++;
+        attendedDays++;
+        totalHours += storeShiftHours;
+        // No overtime/deficit for incomplete days (fair assumption)
       }
+    });
 
-      totalHours += actualHours;
+    // Absences calculation
+    const firstLogDate = parseISO(sortedLogs[0].timestamp);
+    const today = new Date();
+    let current = startOfDay(firstLogDate);
+    let absences = 0;
 
-      // Calculate overtime/deficit
-      const diff = actualHours - storeShiftHours;
-      if (diff > 0) {
-        overtime += diff;
-      } else if (diff < 0) {
-        deficit += Math.abs(diff);
+    while (current <= today) {
+      const dayStr = format(current, 'yyyy-MM-dd');
+      const weekday = current.getDay();
+      if (weekday >= 1 && weekday <= 5) { // Mon–Fri
+        if (!logsByDay[dayStr] && !approvedLeaves.has(dayStr)) {
+          absences++;
+        }
       }
-    } else if (clockIn) {
-      // Incomplete day — assume full shift
-      incomplete++;
-      attendedDays++;
-      totalHours += storeShiftHours;
-      // No overtime/deficit for incomplete days (fair assumption)
+      current = addDays(current, 1);
     }
-  });
 
-  // Absences calculation
-  const firstLogDate = parseISO(sortedLogs[0].timestamp);
-  const today = new Date();
-  let current = startOfDay(firstLogDate);
-  let absences = 0;
+    const averageShift = attendedDays > 0
+      ? (totalHours / attendedDays).toFixed(1)
+      : '0.0';
 
-  while (current <= today) {
-    const dayStr = format(current, 'yyyy-MM-dd');
-    const weekday = current.getDay();
-    if (weekday >= 1 && weekday <= 5) { // Mon–Fri
-      if (!logsByDay[dayStr] && !approvedLeaves.has(dayStr)) {
-        absences++;
-      }
-    }
-    current = addDays(current, 1);
-  }
-
-  const averageShift = attendedDays > 0 
-    ? (totalHours / attendedDays).toFixed(1)
-    : '0.0';
-
-  return {
-    totalClockIns: userLogs.filter(l => l.action === 'clock-in').length,
-    totalClockOuts: userLogs.filter(l => l.action === 'clock-out').length,
-    completeAttendances: complete,
-    incompleteAttendances: incomplete,
-    absences,
-    totalHours: totalHours.toFixed(1),
-    averageShiftHours: averageShift,
-    overtime: overtime.toFixed(1),
-    deficit: deficit.toFixed(1),
-    storeShiftHours
-  };
-}, []);
+    return {
+      totalClockIns: userLogs.filter(l => l.action === 'clock-in').length,
+      totalClockOuts: userLogs.filter(l => l.action === 'clock-out').length,
+      completeAttendances: complete,
+      incompleteAttendances: incomplete,
+      absences,
+      totalHours: totalHours.toFixed(1),
+      averageShiftHours: averageShift,
+      overtime: overtime.toFixed(1),
+      deficit: deficit.toFixed(1),
+      storeShiftHours
+    };
+  }, []);
 
 
 
@@ -271,9 +275,72 @@ const calculateStats = useCallback((logs, permissions = [], filteredUserId = nul
 
   // Clock in/out
   const clockInOut = async (scannedCode) => {
-    // Your scan logic here, using toast for messages
-    toast.success('Clocked in successfully');
-    await fetchLogs();
+    if (!storeId || !userId) {
+      toast.error('Store or User ID missing. Please refresh.');
+      return;
+    }
+
+    // 1. Validate Barcode
+    const rotation = localStorage.getItem('barcode_rotation') || 'daily';
+    const today = new Date();
+    let suffix = '';
+    if (rotation === 'weekly') {
+      suffix = `W${getWeek(today)}`;
+    } else if (rotation === 'monthly') {
+      suffix = format(today, 'yyyy-MM');
+    } else {
+      suffix = format(today, 'd');
+    }
+
+    const expectedCode = `STORE-${storeId}-${suffix}`;
+
+    if (scannedCode !== expectedCode) {
+      toast.error('Invalid or expired barcode');
+      return;
+    }
+
+    try {
+      // 2. Determine Action (Check today's logs)
+      const startOfToday = startOfDay(new Date()).toISOString();
+      const { data: todayLogs, error: fetchErr } = await supabase
+        .from('attendance')
+        .select('action')
+        .eq('user_id', userId)
+        .eq('store_id', storeId)
+        .gte('timestamp', startOfToday)
+        .order('timestamp', { ascending: false });
+
+      if (fetchErr) throw fetchErr;
+
+      let nextAction = 'clock-in';
+      if (todayLogs && todayLogs.length > 0) {
+        const lastAction = todayLogs[0].action;
+        if (lastAction === 'clock-in') {
+          nextAction = 'clock-out';
+        } else if (lastAction === 'clock-out') {
+          toast.error('You have already completed your shift for today.');
+          return;
+        }
+      }
+
+      // 3. Save to Database
+      const { error: insertErr } = await supabase
+        .from('attendance')
+        .insert([{
+          user_id: userId,
+          store_id: storeId,
+          action: nextAction,
+          timestamp: new Date().toISOString()
+        }]);
+
+      if (insertErr) throw insertErr;
+
+      toast.success(nextAction === 'clock-in' ? 'Clocked in successfully' : 'Clocked out successfully');
+      await fetchLogs();
+    } catch (err) {
+      console.error('Clocking error:', err);
+      toast.error('Failed to register attendance');
+    }
   };
 
   // Request permission
@@ -352,7 +419,7 @@ const calculateStats = useCallback((logs, permissions = [], filteredUserId = nul
     clearAll,
     updateStoreShiftHours,
     storeShiftHours: parseFloat(localStorage.getItem('store_shift_hours') || '8'),
-    
+
 
   };
 }

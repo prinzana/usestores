@@ -3,8 +3,8 @@ import { motion } from 'framer-motion';
 import { Package, TrendingUp, BarChart2, ChevronRight, Box } from 'lucide-react';
 import useCurrency from './hooks/useCurrency'; // Adjust path if needed
 
-const InventoryCard = forwardRef(({ 
-  item, 
+const InventoryCard = forwardRef(({
+  item,
   lowStockThreshold = 5,
   onClick
 }, ref) => {
@@ -16,10 +16,12 @@ const InventoryCard = forwardRef(({
   const isLowStock = item.available_qty <= lowStockThreshold;
   const isOutOfStock = item.available_qty <= 0;
   const isUnique = product.is_unique;
-
-  const imeiCount = isUnique && product.dynamic_product_imeis
+  const totalImeis = isUnique && product.dynamic_product_imeis
     ? product.dynamic_product_imeis.split(',').map(i => i.trim()).filter(Boolean).length
     : 0;
+
+  // Calculate available tracked IMEIs (Total - Sold)
+  const imeiCount = Math.max(0, totalImeis - (item.quantity_sold || 0));
 
   return (
     <motion.div
@@ -32,9 +34,9 @@ const InventoryCard = forwardRef(({
       className={`
         relative p-2.5 sm:p-3.5 bg-white dark:bg-slate-800 rounded-lg border cursor-pointer active:scale-95
         transition-all duration-200 hover:shadow-lg w-full
-        ${isOutOfStock 
-          ? 'border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-900/10' 
-          : isLowStock 
+        ${isOutOfStock
+          ? 'border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-900/10'
+          : isLowStock
             ? 'border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/10'
             : 'border-slate-200 dark:border-slate-700'
         }
@@ -52,8 +54,8 @@ const InventoryCard = forwardRef(({
       <div className="flex items-start gap-2">
         <div className={`
           w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center flex-shrink-0
-          ${isUnique 
-            ? 'bg-purple-100 dark:bg-purple-900/30' 
+          ${isUnique
+            ? 'bg-purple-100 dark:bg-purple-900/30'
             : 'bg-indigo-100 dark:bg-indigo-900/30'
           }
         `}>
@@ -83,9 +85,9 @@ const InventoryCard = forwardRef(({
             <div className="flex items-center gap-0.5 flex-shrink-0">
               <div className={`
                 w-6 h-6 sm:w-7 sm:h-7 rounded flex items-center justify-center text-[10px] sm:text-xs font-bold
-                ${isOutOfStock 
-                  ? 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300' 
-                  : isLowStock 
+                ${isOutOfStock
+                  ? 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300'
+                  : isLowStock
                     ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300'
                     : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
                 }

@@ -1,14 +1,14 @@
 // src/components/returns-management/ReturnsCard.jsx
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ReceiptText, MoreVertical, Archive, Trash2 , Edit} from 'lucide-react';
+import { ReceiptText, MoreVertical, Archive, Trash2, Edit } from 'lucide-react';
 import { useCurrency } from '../../context/currencyContext';
 
 export default function ReturnsCard({ returnItem, isSelected, onSelect, onDelete, onArchive, onEdit }) {
   const { formatPrice } = useCurrency();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const statusClass = returnItem.status === 'Processed' 
+  const statusClass = returnItem.status === 'Processed'
     ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
     : 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400';
 
@@ -17,9 +17,8 @@ export default function ReturnsCard({ returnItem, isSelected, onSelect, onDelete
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className={`w-full bg-white dark:bg-slate-900 rounded-2xl border-2 transition-all hover:shadow-xl relative overflow-hidden ${
-        isSelected ? 'border-indigo-500 ring-2 ring-indigo-500/20' : 'border-slate-200 dark:border-slate-800'
-      }`}
+      className={`w-full bg-white dark:bg-slate-900 rounded-2xl border-2 transition-all hover:shadow-xl relative overflow-hidden ${isSelected ? 'border-indigo-500 ring-2 ring-indigo-500/20' : 'border-slate-200 dark:border-slate-800'
+        }`}
     >
       <div className="p-6">
         <div className="flex items-start justify-between mb-5">
@@ -92,7 +91,7 @@ export default function ReturnsCard({ returnItem, isSelected, onSelect, onDelete
 
         <div className="mt-4 space-y-2 text-sm text-slate-600 dark:text-slate-400">
           <p><span className="font-medium">Customer:</span> {returnItem.customer_address || 'N/A'}</p>
-          <p><span className="font-medium">Device ID:</span> {returnItem.device_id || 'N/A'}</p>
+          <p><span className="font-medium">Product ID:</span> {returnItem.device_id || 'N/A'}</p>
           <p><span className="font-medium">Remark:</span> {returnItem.remark || 'N/A'}</p>
           <p><span className="font-medium">Date:</span> {returnItem.returned_date}</p>
         </div>

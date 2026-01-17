@@ -9,7 +9,7 @@ import {
 
 import TheftDetection from '../AiInsights/TheftDetection/TheftDetection'
 import SalesTrends from '../AiInsights/Trends/SalesTrends'
-import RestockRecommendations  from '../AiInsights/Recommendation/RestockRecommendations'
+import RestockRecommendations from '../AiInsights/Recommendation/RestockRecommendations'
 import AnomalyAlerts from '../AiInsights/Anom/AnomalyAlerts'
 import RestockAlerts from '../AiInsights/Restock/RestockAlerts'
 
@@ -284,11 +284,10 @@ export default function Insights() {
                 <div
                   key={tool.key}
                   onClick={() => isAccessible && handleToolClick(tool.key)}
-                  className={`group relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 lg:p-7 transition-all duration-300 ${
-                    isAccessible
+                  className={`group relative bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 lg:p-7 transition-all duration-300 ${isAccessible
                       ? 'cursor-pointer hover:shadow-2xl hover:shadow-indigo-500/10 hover:-translate-y-2 hover:border-indigo-400 dark:hover:border-indigo-600'
                       : 'cursor-not-allowed opacity-50'
-                  }`}
+                    }`}
                 >
                   {!tool.isFreemium && (
                     <div className="absolute top-4 right-4 z-10">
@@ -299,9 +298,8 @@ export default function Insights() {
                     </div>
                   )}
 
-                  <div className={`inline-flex p-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 mb-5 transition-all duration-300 ${
-                    isAccessible ? 'group-hover:scale-110 group-hover:rotate-3' : ''
-                  }`}>
+                  <div className={`inline-flex p-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 mb-5 transition-all duration-300 ${isAccessible ? 'group-hover:scale-110 group-hover:rotate-3' : ''
+                    }`}>
                     <Icon className="text-3xl lg:text-4xl text-indigo-600 dark:text-indigo-400" />
                   </div>
 
@@ -350,17 +348,17 @@ export default function Insights() {
             <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl"></div>
             <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl"></div>
 
-            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-              <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+              <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full text-xs font-semibold text-white mb-4">
-                    <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full text-[10px] font-semibold text-white mb-2">
+                    <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></div>
                     AI Insights
                   </div>
-                  <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-3">
+                  <h1 className="text-xl sm:text-3xl font-bold text-white mb-1">
                     Business Insights for <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-300">{shopName}</span>
                   </h1>
-                  <p className="text-slate-300 text-base sm:text-lg">
+                  <p className="text-slate-300 text-xs sm:text-sm">
                     AI-powered analytics, alerts, and recommendations to grow smarter.
                   </p>
                 </div>
@@ -370,9 +368,9 @@ export default function Insights() {
                     href="/upgrade"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold rounded-xl transition-all duration-200 shadow-lg shadow-amber-500/30"
+                    className="group flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-sm font-bold rounded-lg transition-all duration-200 shadow-lg shadow-amber-500/30"
                   >
-                    <FaCrown className="group-hover:scale-110 transition-transform" />
+                    <FaCrown className="group-hover:scale-110 transition-transform text-xs" />
                     <span className="hidden sm:inline">Upgrade Pro</span>
                   </a>
                 )}

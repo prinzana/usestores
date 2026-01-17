@@ -1,12 +1,12 @@
 import React from 'react';
 import { FaCrown, FaUndoAlt, FaTimes, FaLock } from 'react-icons/fa';
 
-export default function DashboardHeader({ 
-  shopName, 
-  isPremium, 
-  errorMessage, 
-  setErrorMessage, 
-  refreshPermissions 
+export default function DashboardHeader({
+  shopName,
+  isPremium,
+  errorMessage,
+  setErrorMessage,
+  refreshPermissions
 }) {
   return (
     <>
@@ -16,33 +16,44 @@ export default function DashboardHeader({
         <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl"></div>
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl"></div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
             <div className="flex-1">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full text-xs font-semibold text-white mb-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full text-[10px] font-semibold text-white mb-2">
                 <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
                 System Online
               </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-3">
+              <h1 className="text-xl sm:text-3xl font-bold text-white mb-1">
                 Welcome back,{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-300">
                   {shopName}
                 </span>
               </h1>
-              <p className="text-slate-300 text-base sm:text-lg max-w-2xl">
-                Inventory Intelligence • Sales • Real-time analytics • Operations - All to help you GROW
+              <p className="text-slate-300 text-xs sm:text-sm max-w-2xl">
+                Inventory Intelligence • Sales • Real-time analytics • Operations
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  localStorage.removeItem(`features_${localStorage.getItem('store_id')}`);
+                  refreshPermissions();
+                }}
+                className="group flex items-center gap-2 px-3 py-2 text-xs font-semibold text-white/70 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-all duration-200"
+                title="Refresh Permissions"
+              >
+                <FaUndoAlt className="group-hover:rotate-180 transition-transform duration-500" />
+                <span className="hidden sm:inline">Refresh</span>
+              </button>
               {!isPremium && (
                 <a
                   href="/upgrade"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold rounded-xl transition-all duration-200 shadow-lg shadow-amber-500/30"
+                  className="group flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-sm font-bold rounded-lg transition-all duration-200 shadow-lg shadow-amber-500/30"
                 >
-                  <FaCrown className="group-hover:scale-110 transition-transform" />
+                  <FaCrown className="group-hover:scale-110 transition-transform text-xs" />
                   <span className="hidden sm:inline">Upgrade Pro</span>
                 </a>
               )}
@@ -105,27 +116,7 @@ export default function DashboardHeader({
         </div>
       )}
 
-      {/* Footer */}
-      <div className="border-t border-slate-200 dark:border-slate-800 mt-12 bg-white dark:bg-slate-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-6">
-              
-            </div>
-            <button
-              onClick={() => {
-                localStorage.removeItem(`features_${localStorage.getItem('store_id')}`);
-                refreshPermissions();
-              }}
-              className="group flex items-center gap-2 px-4 py-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 rounded-lg transition-all duration-200"
-            >
-              <FaUndoAlt className="group-hover:rotate-180 transition-transform duration-500" />
-              Refresh Permissions
-            </button>
-          </div>
-        </div>
-      </div>
-      
+
     </>
   );
 }

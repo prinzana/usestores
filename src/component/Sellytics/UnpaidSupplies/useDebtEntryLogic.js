@@ -1,55 +1,69 @@
 import { useState, useMemo, useEffect } from 'react';
 import { supabase } from '../../../supabaseClient';
-import toast from 'react-hot-toast'
-import { defaultEntry } from './EditDebtModal';
+import toast from 'react-hot-toast';
+import { createDebtOffline, updateDebtOffline } from '../db/debtsCache';
+
+// Default entry shape - export for reuse
+export const defaultEntry = {
+  customer_id: '',
+  customer_name: '',
+  phone_number: '',
+  dynamic_product_id: '',
+  product_name: '',
+  supplier: '',
+  deviceIds: [''],
+  deviceSizes: [''],
+  qty: 1,
+  owed: '',
+  deposited: 0,
+  date: new Date().toISOString().split('T')[0],
+  isUniqueProduct: false,
+};
 
 /**
- * Check if a device ID already exists (already sold or in debts)
+ * Check if a Product ID already exists (already sold or in debts)
  */
 const checkDeviceIdExists = async (deviceId, storeId, excludeDebtId = null) => {
   try {
     const cleanId = deviceId.trim().toLowerCase();
-    
+
     // Check 1: Already sold in dynamic_sales
     const { data: salesData, error: salesError } = await supabase
       .from('dynamic_sales')
       .select('id, customer_name, device_id, dynamic_product_imeis')
       .eq('store_id', storeId)
       .eq('status', 'sold');
-    
+
     if (salesError) {
       console.error('Error checking sales:', salesError);
     } else if (salesData) {
       const soldItem = salesData.find(sale => {
-        // Check device_id field
         if (sale.device_id?.toLowerCase() === cleanId) return true;
-        
-        // Check dynamic_product_imeis field (comma-separated)
         const imeis = (sale.dynamic_product_imeis || '').split(',').map(id => id.trim().toLowerCase());
         return imeis.includes(cleanId);
       });
-      
+
       if (soldItem) {
-        return { 
-          found: true, 
+        return {
+          found: true,
           type: 'sold',
-          customer: soldItem.customer_name 
+          customer: soldItem.customer_name
         };
       }
     }
-    
+
     // Check 2: Already in debts table
     let debtQuery = supabase
       .from('debts')
       .select('id, customer_name, product_name, device_id')
       .eq('store_id', storeId);
-    
+
     if (excludeDebtId) {
       debtQuery = debtQuery.neq('id', excludeDebtId);
     }
-    
+
     const { data: debtsData, error: debtsError } = await debtQuery;
-    
+
     if (debtsError) {
       console.error('Error checking debts:', debtsError);
     } else if (debtsData) {
@@ -57,16 +71,16 @@ const checkDeviceIdExists = async (deviceId, storeId, excludeDebtId = null) => {
         const ids = (debt.device_id || '').split(',').map(id => id.trim().toLowerCase());
         return ids.includes(cleanId);
       });
-      
+
       if (debtItem) {
-        return { 
-          found: true, 
+        return {
+          found: true,
           type: 'debt',
-          customer: debtItem.customer_name 
+          customer: debtItem.customer_name
         };
       }
     }
-    
+
     return { found: false };
   } catch (err) {
     console.error('Error in checkDeviceIdExists:', err);
@@ -81,21 +95,21 @@ const validateImeiForProduct = (scannedImei, product) => {
   if (!product?.dynamic_product_imeis) {
     return { valid: false, reason: 'Product has no IMEIs' };
   }
-  
+
   const productImeis = product.dynamic_product_imeis
     .split(',')
     .map(imei => imei.trim().toLowerCase())
     .filter(Boolean);
-  
+
   const scannedLower = scannedImei.trim().toLowerCase();
-  
+
   if (!productImeis.includes(scannedLower)) {
-    return { 
-      valid: false, 
-      reason: `IMEI not found in ${product.name || 'this product'}` 
+    return {
+      valid: false,
+      reason: `IMEI not found in ${product.name || 'this product'}`
     };
   }
-  
+
   return { valid: true };
 };
 
@@ -110,7 +124,7 @@ export default function useDebtEntryLogic({
 }) {
   const [debtEntries, setDebtEntries] = useState([{
     ...defaultEntry,
-    isUniqueProduct: false, // Default to false until product is selected
+    isUniqueProduct: false,
   }]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -194,7 +208,7 @@ export default function useDebtEntryLogic({
         else if (field === 'qty') {
           const qty = parseFloat(value) || 1;
           if (newEntry.isUniqueProduct) {
-            addNotification('Quantity for unique products is determined by Device IDs.', 'warning');
+            addNotification('Quantity for unique products is determined by Product IDs.', 'warning');
             return newEntry;
           }
           newEntry.qty = qty;
@@ -229,7 +243,7 @@ export default function useDebtEntryLogic({
   const addDebtEntry = () => {
     if (!isEdit) setDebtEntries(prev => [...prev, {
       ...defaultEntry,
-      isUniqueProduct: false, // Default to false
+      isUniqueProduct: false,
     }]);
   };
 
@@ -284,7 +298,6 @@ export default function useDebtEntryLogic({
       }
 
       if (!data) {
-        // Try also searching by device_id field (some products use this)
         const { data: altData } = await supabase
           .from('dynamic_product')
           .select('id, name, selling_price, device_id')
@@ -292,7 +305,7 @@ export default function useDebtEntryLogic({
           .eq('device_id', barcode)
           .limit(1)
           .maybeSingle();
-        
+
         return altData || null;
       }
 
@@ -315,31 +328,29 @@ export default function useDebtEntryLogic({
     // CASE 1: No entry specified - find product and create new entry
     if (entryIndex === null || entryIndex === undefined) {
       const product = await findProductByBarcode(cleanCode);
-      
+
       if (!product) {
         return { success: false, error: `Product not found for: ${cleanCode}` };
       }
 
-      // Check if already sold or in debts
       const existingCheck = await checkDeviceIdExists(cleanCode, storeId, isEdit ? initialData?.id : null);
       if (existingCheck.found) {
         if (existingCheck.type === 'sold') {
-          return { 
-            success: false, 
-            error: `Already sold to ${existingCheck.customer || 'a customer'}` 
+          return {
+            success: false,
+            error: `Already sold to ${existingCheck.customer || 'a customer'}`
           };
         } else {
-          return { 
-            success: false, 
-            error: `Already in debt for ${existingCheck.customer || 'a customer'}` 
+          return {
+            success: false,
+            error: `Already in debt for ${existingCheck.customer || 'a customer'}`
           };
         }
       }
 
       const isUnique = !!product.dynamic_product_imeis?.trim();
       const price = parseFloat(product.selling_price || 0);
-      
-      // Get device size
+
       let deviceSize = '';
       if (isUnique && product.dynamic_product_imeis) {
         const deviceImeis = product.dynamic_product_imeis.split(',').map(i => i.trim());
@@ -347,7 +358,7 @@ export default function useDebtEntryLogic({
         const deviceIdx = deviceImeis.findIndex(id => id.toLowerCase() === cleanCode.toLowerCase());
         deviceSize = deviceIdx >= 0 ? (deviceSizes[deviceIdx] || '') : '';
       }
-      
+
       const newEntry = {
         ...defaultEntry,
         dynamic_product_id: product.id.toString(),
@@ -360,13 +371,13 @@ export default function useDebtEntryLogic({
       };
 
       setDebtEntries(prev => [...prev, newEntry]);
-      return { 
-        success: true, 
+      return {
+        success: true,
         productName: product.name
       };
     }
 
-    // CASE 2: Entry specified - add device ID to existing entry
+    // CASE 2: Entry specified - add Product ID to existing entry
     const currentEntry = debtEntries[entryIndex];
     if (!currentEntry) {
       return { success: false, error: 'Entry not found' };
@@ -375,31 +386,29 @@ export default function useDebtEntryLogic({
     // SUB-CASE 2A: No product selected yet - find product by scanned IMEI
     if (!currentEntry.dynamic_product_id) {
       const product = await findProductByBarcode(cleanCode);
-      
+
       if (!product) {
         return { success: false, error: `Product not found for: ${cleanCode}` };
       }
 
-      // Check if already sold or in debts
       const existingCheck = await checkDeviceIdExists(cleanCode, storeId, isEdit ? initialData?.id : null);
       if (existingCheck.found) {
         if (existingCheck.type === 'sold') {
-          return { 
-            success: false, 
-            error: `Already sold to ${existingCheck.customer || 'a customer'}` 
+          return {
+            success: false,
+            error: `Already sold to ${existingCheck.customer || 'a customer'}`
           };
         } else {
-          return { 
-            success: false, 
-            error: `Already in debt for ${existingCheck.customer || 'a customer'}` 
+          return {
+            success: false,
+            error: `Already in debt for ${existingCheck.customer || 'a customer'}`
           };
         }
       }
 
       const isUnique = !!product.dynamic_product_imeis?.trim();
       const price = parseFloat(product.selling_price || 0);
-      
-      // Get device size
+
       let deviceSize = '';
       if (isUnique && product.dynamic_product_imeis) {
         const deviceImeis = product.dynamic_product_imeis.split(',').map(i => i.trim());
@@ -408,7 +417,6 @@ export default function useDebtEntryLogic({
         deviceSize = deviceIdx >= 0 ? (deviceSizes[deviceIdx] || '') : '';
       }
 
-      // Update entry with product and device ID
       setDebtEntries(prev => {
         const updated = [...prev];
         updated[entryIndex] = {
@@ -424,80 +432,72 @@ export default function useDebtEntryLogic({
         return updated;
       });
 
-      return { 
-        success: true, 
+      return {
+        success: true,
         productName: product.name
       };
     }
 
-    // SUB-CASE 2B: Product already selected - add device ID to existing product
+    // SUB-CASE 2B: Product already selected - add Product ID to existing product
     const product = products.find(p => p.id === parseInt(currentEntry.dynamic_product_id));
     if (!product) {
       return { success: false, error: 'Product not found' };
     }
 
-    // Check if this is a unique product (has IMEIs)
     if (!product.dynamic_product_imeis?.trim()) {
-      return { 
-        success: false, 
-        error: 'This product does not use device IDs' 
+      return {
+        success: false,
+        error: 'This product does not use Product IDs'
       };
     }
 
-    // VALIDATE: Check if scanned IMEI belongs to this product
     const validation = validateImeiForProduct(cleanCode, product);
     if (!validation.valid) {
-      return { 
-        success: false, 
-        error: validation.reason 
+      return {
+        success: false,
+        error: validation.reason
       };
     }
 
-    // Check for duplicates within current entry
-    const existingIds = Array.isArray(currentEntry.deviceIds) 
-      ? currentEntry.deviceIds.map(id => id.toLowerCase()) 
+    const existingIds = Array.isArray(currentEntry.deviceIds)
+      ? currentEntry.deviceIds.map(id => id.toLowerCase())
       : [];
-    
+
     if (existingIds.includes(cleanCode.toLowerCase())) {
-      return { 
-        success: false, 
-        error: `Device ID "${cleanCode}" already added to this entry` 
+      return {
+        success: false,
+        error: `Product ID "${cleanCode}" already added to this entry`
       };
     }
 
-    // Check if already sold (in dynamic_sales) or in debts
     const existingCheck = await checkDeviceIdExists(cleanCode, storeId, isEdit ? initialData?.id : null);
     if (existingCheck.found) {
       if (existingCheck.type === 'sold') {
-        return { 
-          success: false, 
-          error: `Already sold to ${existingCheck.customer || 'a customer'}` 
+        return {
+          success: false,
+          error: `Already sold to ${existingCheck.customer || 'a customer'}`
         };
       } else {
-        return { 
-          success: false, 
-          error: `Already in debt for ${existingCheck.customer || 'a customer'}` 
+        return {
+          success: false,
+          error: `Already in debt for ${existingCheck.customer || 'a customer'}`
         };
       }
     }
 
-    // Get device size from product
     let deviceSize = '';
     const deviceImeis = product.dynamic_product_imeis.split(',').map(i => i.trim());
     const deviceSizes = (product.device_size || '').split(',').map(s => s.trim());
     const deviceIdx = deviceImeis.findIndex(id => id.toLowerCase() === cleanCode.toLowerCase());
     deviceSize = deviceIdx >= 0 ? (deviceSizes[deviceIdx] || '') : '';
 
-    // All validations passed - add the device ID
     setDebtEntries(prev => {
       const updated = [...prev];
       const current = { ...updated[entryIndex] };
 
-      // Ensure arrays exist
       current.deviceIds = Array.isArray(current.deviceIds) ? [...current.deviceIds] : [];
       current.deviceSizes = Array.isArray(current.deviceSizes) ? [...current.deviceSizes] : [];
 
-      // Add device ID (or update existing row if deviceIndex provided)
       if (deviceIndex !== null && deviceIndex !== undefined && deviceIndex < current.deviceIds.length) {
         current.deviceIds[deviceIndex] = cleanCode;
         if (deviceSize) {
@@ -508,7 +508,6 @@ export default function useDebtEntryLogic({
         current.deviceSizes.push(deviceSize);
       }
 
-      // Update qty and owed
       const price = parseFloat(product.selling_price || 0);
       current.qty = current.deviceIds.filter(Boolean).length || 1;
       current.owed = (price * current.qty).toFixed(2);
@@ -517,145 +516,75 @@ export default function useDebtEntryLogic({
       return updated;
     });
 
-    return { 
-      success: true, 
+    return {
+      success: true,
       productName: product.name
     };
   };
 
-  const saveDebts = async () => {
-    if (isLoading) return;
-    setIsLoading(true);
 
-    let successCount = 0;
-    let errorCount = 0;
+  // src/hooks/useDebtEntryLogic.js
+  const saveDebts = async () => {
+    setIsLoading(true);
+    const isOnline = navigator.onLine;
 
     try {
-      for (const entry of calculatedDebts) {
-        // Validation checks
-        if (!entry.customer_id) {
-          toast.error('Please select a customer', {
-            duration: 3000,
-            position: 'top-right',
-          });
-          errorCount++;
-          continue;
-        }
+      for (const entry of debtEntries) {
+        // Ensure deposited is always sum of payments
 
-        if (!entry.dynamic_product_id) {
-          toast.error('Please select a product', {
-            duration: 3000,
-            position: 'top-right',
-          });
-          errorCount++;
-          continue;
-        }
-
-        if (!entry.owed || parseFloat(entry.owed) <= 0) {
-          toast.error('Please enter a valid amount owed', {
-            duration: 3000,
-            position: 'top-right',
-          });
-          errorCount++;
-          continue;
-        }
-
-        // For unique products, check if at least one device ID exists
-        if (entry.isUniqueProduct) {
-          const hasDeviceIds = entry.deviceIds && entry.deviceIds.filter(Boolean).length > 0;
-          if (!hasDeviceIds) {
-            toast.error('Please add at least one device ID for unique products', {
-              duration: 3000,
-              position: 'top-right',
-            });
-            errorCount++;
-            continue;
-          }
-        }
-
-        const payload = {
-          store_id: storeId,
-          customer_id: parseInt(entry.customer_id),
-          dynamic_product_id: parseInt(entry.dynamic_product_id),
+        const dataToSave = {
+          customer_id: entry.customer_id,
           customer_name: entry.customer_name,
+          phone_number: entry.phone_number || '',
+          dynamic_product_id: entry.dynamic_product_id,
           product_name: entry.product_name,
-          supplier: entry.supplier || null,
-          device_id: entry.deviceIds ? entry.deviceIds.filter(Boolean).join(', ') : '',
-          device_sizes: entry.deviceSizes ? entry.deviceSizes.filter(Boolean).join(', ') : '',
-          qty: entry.isUniqueProduct 
-            ? (entry.deviceIds ? entry.deviceIds.filter(Boolean).length : 1)
-            : (entry.qty || 1),
-          owed: parseFloat(entry.owed),
-          deposited: parseFloat(entry.deposited || 0),
-          remaining_balance: parseFloat(entry.remaining_balance),
+          supplier: entry.supplier || '',
+          device_id: entry.deviceIds.filter(Boolean).join(','),
+          device_sizes: entry.deviceSizes.filter(Boolean).join(','),
+          qty: entry.qty,
+          owed: parseFloat(entry.owed) || 0,      // <-- persist edited owed
+          deposited: parseFloat(entry.deposited) || 0, // <-- use actual deposited field
+          payments: entry.payments || [],         // <-- persist payments
           date: entry.date,
-          is_paid: parseFloat(entry.remaining_balance) <= 0,
+          updated_at: new Date().toISOString(),
         };
 
-        const { error } = isEdit
-          ? await supabase.from('debts').update(payload).eq('id', initialData.id)
-          : await supabase.from('debts').insert(payload);
+        if (isEdit) {
+          if (isOnline) {
+            const { error } = await supabase
+              .from('debts')
+              .update(dataToSave)
+              .eq('id', entry.id); // <-- make sure entry.id exists
 
-        if (error) {
-          console.error('Save error:', error);
-          toast.error(`Failed to save: ${error.message}`, {
-            duration: 4000,
-            position: 'top-right',
-          });
-          errorCount++;
+            if (error) throw error;
+            toast.success('Debt updated successfully!');
+          } else {
+            await updateDebtOffline(entry.id, dataToSave, storeId);
+            toast.success('Debt updated offline. Will sync when online.');
+          }
         } else {
-          successCount++;
+          // NEW debt
+          const insertData = { ...dataToSave, store_id: storeId, created_at: new Date().toISOString() };
+          if (isOnline) {
+            const { error } = await supabase.from('debts').insert(insertData);
+            if (error) throw error;
+            toast.success('Debt recorded successfully!');
+          } else {
+            await createDebtOffline(insertData, storeId);
+            toast.success('Debt saved offline. Will sync when online.');
+          }
         }
       }
+
+      onSuccess?.();
     } catch (error) {
-      console.error('Save debts error:', error);
-      toast.error(`Error: ${error.message}`, {
-        duration: 4000,
-        position: 'top-right',
-      });
+      console.error('Error saving debts:', error);
+      toast.error(error.message || 'Failed to save debts');
     } finally {
       setIsLoading(false);
     }
-
-    // Show final result toast
-    if (successCount > 0) {
-      toast.success(
-        isEdit 
-          ? `✅ Debt updated successfully!`
-          : `✅ ${successCount} debt${successCount > 1 ? 's' : ''} saved successfully!`,
-        {
-          duration: 3000,
-          position: 'top-right',
-          style: {
-            background: '#10B981',
-            color: '#FFFFFF',
-            padding: '16px',
-            borderRadius: '8px',
-            fontSize: '14px',
-            fontWeight: 600,
-          },
-          iconTheme: {
-            primary: '#FFFFFF',
-            secondary: '#10B981',
-          },
-        }
-      );
-      onSuccess?.();
-    } else if (errorCount > 0 && successCount === 0) {
-      toast.error('❌ No debts were saved. Please check the form.', {
-        duration: 4000,
-        position: 'top-right',
-        style: {
-          background: '#EF4444',
-          color: '#FFFFFF',
-          padding: '16px',
-          borderRadius: '8px',
-          fontSize: '14px',
-          fontWeight: 600,
-        },
-      });
-    }
   };
+
 
   return {
     debtEntries,
@@ -668,5 +597,6 @@ export default function useDebtEntryLogic({
     removeDeviceRow,
     handleScanSuccess,
     saveDebts,
+    setIsLoading,
   };
 }

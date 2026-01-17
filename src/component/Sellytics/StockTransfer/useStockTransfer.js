@@ -1,7 +1,8 @@
-// src/components/stockTransfer/useStockTransfer.js
-import { useState, useEffect, useCallback } from "react";
-import { supabase } from "../../../supabaseClient"; // adjust path if needed
-import { toast } from "react-toastify";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { supabase } from "../../../supabaseClient";
+
+import { getAllTransfers, getPendingTransfersCount } from "./stockTransferCache";
+import db from "../db/dexieDb";
 
 export const useStockTransfer = () => {
   const [stores, setStores] = useState([]);
@@ -19,12 +20,42 @@ export const useStockTransfer = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const entriesPerPage = 10;
 
-  const indexOfLast = currentPage * entriesPerPage;
-  const indexOfFirst = indexOfLast - entriesPerPage;
-  const currentEntries = transferHistory.slice(indexOfFirst, indexOfLast);
-  const totalPages = Math.ceil(transferHistory.length / entriesPerPage);
+  // -- Offline & Sync Status --
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [lastSyncTime, setLastSyncTime] = useState(null);
+
 
   const paginate = (page) => page >= 1 && page <= totalPages && setCurrentPage(page);
+
+  // Network monitoring
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  // Track pending items and last sync time
+  useEffect(() => {
+    if (!storeIdState) return;
+
+    const updateSyncStatus = async () => {
+      const count = await getPendingTransfersCount(storeIdState);
+      setPendingSyncCount(count);
+
+      const lastSync = await db.getLastSyncTime(storeIdState);
+      if (lastSync) setLastSyncTime(new Date(lastSync));
+    };
+
+    updateSyncStatus();
+    const interval = setInterval(updateSyncStatus, 5000);
+    return () => clearInterval(interval);
+  }, [storeIdState]);
 
   // User & ownership detection
   useEffect(() => {
@@ -55,16 +86,16 @@ export const useStockTransfer = () => {
           localStorage.setItem("store_id", sid);
           if (oid) localStorage.setItem("owner_id", oid);
 
-            const { data: u } = await supabase
-              .from("store_users")
-              .select("id")
-              .eq("email_address", email)
-              .eq("store_id", storeData.id)
-              .maybeSingle();
-            if (u) {
-              setUserId(String(u.id));
-              localStorage.setItem("user_id", String(u.id));
-            } else {
+          const { data: u } = await supabase
+            .from("store_users")
+            .select("id")
+            .eq("email_address", email)
+            .eq("store_id", storeData.id)
+            .maybeSingle();
+          if (u) {
+            setUserId(String(u.id));
+            localStorage.setItem("user_id", String(u.id));
+          } else {
             const { data: userData, error } = await supabase
               .from("store_users")
               .select("id, store_id, owner_id")
@@ -80,7 +111,7 @@ export const useStockTransfer = () => {
           }
         }
       } catch (e) {
-        toast.error(e.message || "Auth failed");
+        console.error("Auth initialization error:", e);
       } finally {
         setLoadingUser(false);
       }
@@ -89,8 +120,7 @@ export const useStockTransfer = () => {
   }, []);
 
   const fetchInventory = useCallback(async (storeId) => {
-    if (!storeId) return;
-    setLoading(true);
+    if (!storeId || !navigator.onLine) return;
     try {
       const { data, error } = await supabase
         .from("dynamic_inventory")
@@ -103,16 +133,14 @@ export const useStockTransfer = () => {
       setFullInventory(data || []);
       setInventory(data || []);
     } catch (e) {
-      toast.error("Inventory load failed");
-      setInventory([]);
-    } finally {
-      setLoading(false);
+      if (e.message !== 'Failed to fetch') {
+        console.error("Inventory fetch failed:", e);
+      }
     }
   }, []);
 
   const fetchStores = useCallback(async (ownerId) => {
-    if (!ownerId) return;
-    setLoading(true);
+    if (!ownerId || !navigator.onLine) return;
     try {
       const { data, error } = await supabase
         .from("stores")
@@ -121,65 +149,116 @@ export const useStockTransfer = () => {
         .order("shop_name");
       if (error) throw error;
       setStores(data || []);
-      if (!selectedStore && data?.length) {
-        const id = String(data[0].id);
-        setSelectedStore(id);
-        localStorage.setItem("store_id", id);
-        await fetchInventory(id);
+    } catch (e) {
+      if (e.message !== 'Failed to fetch') {
+        console.error("Stores fetch failed:", e);
       }
-    } catch (e) {
-      toast.error("Failed to load stores");
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedStore, fetchInventory]);
-
-  
-  const fetchHistory = useCallback(async (ownerId) => {
-    if (!ownerId) return;
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("stock_transfer_requests")
-        .select(`
-          id, quantity, status, requested_at,
-          source_store: source_store_id (shop_name),
-          destination_store: destination_store_id (shop_name),
-          product: dynamic_product_id (name, selling_price)
-        `)
-        .eq("store_owner_id", ownerId)
-        .order("requested_at", { ascending: false });
-      if (error) throw error;
-      const enriched = data.map(t => ({
-        ...t,
-        worth: (t.product?.selling_price || 0) * t.quantity
-      }));
-      setTransferHistory(enriched);
-    } catch (e) {
-      toast.error("History load failed");
-    } finally {
-      setLoading(false);
     }
   }, []);
 
-  // Auto load
-  useEffect(() => {
-    if (!loadingUser) {
-      if (isStoreOwner && ownerIdState) {
-        fetchStores(ownerIdState);
-        fetchHistory(ownerIdState);
-      }
-      if (selectedStore) fetchInventory(selectedStore);
-      else if (storeIdState) {
-        setSelectedStore(storeIdState);
-        fetchInventory(storeIdState);
-      }
-    }
-  }, [loadingUser, isStoreOwner, ownerIdState,fetchHistory, fetchInventory,storeIdState, fetchStores, selectedStore]);
 
-  // Search
+  const fetchHistory = useCallback(async (ownerId, storeId) => {
+    if (!ownerId) return;
+    try {
+      let onlineTransfers = [];
+      if (navigator.onLine) {
+        const { data, error } = await supabase
+          .from("stock_transfer_requests")
+          .select(`
+            id, quantity, status, requested_at,
+            source_store: source_store_id (shop_name),
+            destination_store: destination_store_id (shop_name),
+            product: dynamic_product_id (name, selling_price)
+          `)
+          .eq("store_owner_id", ownerId)
+          .order("requested_at", { ascending: false });
+        if (error) throw error;
+        onlineTransfers = data || [];
+      }
+
+      // Merge with offline transfers
+      const offlineTransfers = await getAllTransfers(storeId);
+
+      const enrichedOnline = onlineTransfers.map(t => ({
+        ...t,
+        worth: (t.product?.selling_price || 0) * t.quantity,
+        _offline_status: 'synced',
+        _synced: 1,
+      }));
+
+      const rawOffline = offlineTransfers
+        .filter(ot => ot._synced !== 1)
+        .map(t => ({
+          ...t,
+          worth: 0,
+          product: { name: t.product_name || "Product" },
+          requested_at: t.requested_at,
+        }));
+
+      // Atomic update to prevent flickering
+      setTransferHistory([...rawOffline, ...enrichedOnline]);
+    } catch (e) {
+      console.error("History fetch failed:", e);
+    }
+  }, []);
+
+  // Enrich offline items with store names from the 'stores' state
+  const enrichedHistory = useMemo(() => {
+    return transferHistory.map(t => {
+      if (t._synced === 1) return t;
+      return {
+        ...t,
+        source_store: { shop_name: stores.find(s => String(s.id) === String(t.source_store_id))?.shop_name || "Self (Offline)" },
+        destination_store: { shop_name: stores.find(s => String(s.id) === String(t.destination_store_id))?.shop_name || "Store (Offline)" },
+      };
+    });
+  }, [transferHistory, stores]);
+
+  const indexOfLast = currentPage * entriesPerPage;
+  const indexOfFirst = indexOfLast - entriesPerPage;
+  const currentEntries = useMemo(() => enrichedHistory.slice(indexOfFirst, indexOfLast), [enrichedHistory, indexOfFirst, indexOfLast]);
+  const totalPages = useMemo(() => Math.ceil(enrichedHistory.length / entriesPerPage), [enrichedHistory.length, entriesPerPage]);
+
+  // Combined data loader to prevent multiple render cycles
+  const loadAllData = useCallback(async () => {
+    if (loadingUser || !ownerIdState || !storeIdState) return;
+
+    // fetchHistory merges online and offline, so it's always safe to call
+    // but we can pass the online status to optimize
+    const isActuallyOnline = navigator.onLine;
+
+    if (!isActuallyOnline) {
+      setLoading(true);
+      await fetchHistory(ownerIdState, selectedStore || storeIdState);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await Promise.all([
+        fetchStores(ownerIdState),
+        fetchInventory(selectedStore || storeIdState),
+        fetchHistory(ownerIdState, selectedStore || storeIdState)
+      ]);
+    } catch (err) {
+      console.error("Data loading error:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [loadingUser, ownerIdState, storeIdState, selectedStore, fetchStores, fetchInventory, fetchHistory]);
+
+  // Trigger load on key changes
   useEffect(() => {
-    if (!searchQuery) return setInventory(fullInventory);
+    loadAllData();
+  }, [loadAllData, isOnline]);
+
+  // Search filter
+  useEffect(() => {
+    if (!searchQuery) {
+      setInventory(fullInventory);
+      return;
+    }
     const q = searchQuery.toLowerCase();
     setInventory(
       fullInventory.filter(i =>
@@ -193,13 +272,11 @@ export const useStockTransfer = () => {
   const handleStoreChange = (id) => {
     setSelectedStore(id);
     localStorage.setItem("store_id", id);
-    fetchInventory(id);
     setSearchQuery("");
   };
 
   const refreshData = () => {
-    if (selectedStore) fetchInventory(selectedStore);
-    if (ownerIdState) fetchHistory(ownerIdState);
+    loadAllData();
   };
 
   return {
@@ -220,5 +297,8 @@ export const useStockTransfer = () => {
     refreshData,
     userId,
     ownerIdState,
+    isOnline,
+    pendingSyncCount,
+    lastSyncTime,
   };
 };

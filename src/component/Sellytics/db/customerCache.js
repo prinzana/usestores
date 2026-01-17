@@ -1,8 +1,7 @@
 import db from './dexieDb';
 import { sanitizeRecord } from './utils';
 
-// ==================== CUSTOMERS ====================
-
+// =================== CUSTOMERS ====================
 export const cacheCustomers = async (customers, storeId) => {
   if (!customers?.length) return;
   const sid = Number(storeId);

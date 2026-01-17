@@ -24,12 +24,14 @@ export default function StockInForm({ warehouseId, clientId, products = [], onSu
     setScannerActive,
     sessionId,
     scanStats,
-     setUnitCost,
+    setUnitCost,
     isSubmitting,
     selectedProduct,
     startScanSession,
     handleScanUpdate,
     handleSubmit,
+    manualSerials,
+    setManualSerials,
   } = useStockIn({ warehouseId, clientId, products, onSuccess });
 
   const isScannerEligible = selectedProduct && ["SERIALIZED", "BATCH"].includes(selectedProduct.product_type);
@@ -54,8 +56,10 @@ export default function StockInForm({ warehouseId, clientId, products = [], onSu
           isSubmitting={isSubmitting}
           handleSubmit={handleSubmit}
           setUnitCost={setUnitCost}
+          manualSerials={manualSerials}
+          setManualSerials={setManualSerials}
         />
- 
+
         <ScannerTogglePanel
           selectedProduct={selectedProduct}
           scannerActive={scannerActive}

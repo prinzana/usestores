@@ -3,8 +3,8 @@
  * Bulk import products via CSV with offline support
  */
 import React, { useState, useRef } from 'react';
-import { 
-  X, Upload, Download, CheckCircle, XCircle, 
+import {
+  X, Upload, Download, CheckCircle, XCircle,
   AlertCircle, Loader2, FileText
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -98,16 +98,16 @@ Cement Bag,Dangote Cement,5000,7000,BuildMart,,,50`;
           continue;
         }
 
-        const deviceIds = row.device_ids 
+        const deviceIds = row.device_ids
           ? row.device_ids.split(';').map(s => s.trim()).filter(Boolean)
           : [];
         const deviceSizes = row.device_sizes
           ? row.device_sizes.split(';').map(s => s.trim())
           : [];
-        
+
         const isUnique = deviceIds.length > 0;
-        const qty = isUnique 
-          ? deviceIds.length 
+        const qty = isUnique
+          ? deviceIds.length
           : (parseInt(row.purchase_qty) || 0);
 
         if (!isUnique && qty <= 0) {
@@ -235,7 +235,7 @@ Cement Bag,Dangote Cement,5000,7000,BuildMart,,,50`;
           <button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
-            className="w-full flex items-center justify-center gap-2 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium shadow-lg disabled:opacity-50 transition-all"
+            className="w-full flex items-center justify-center gap-2 py-4 bg-indigo-900 text-white rounded-xl font-medium shadow-lg disabled:opacity-50 transition-all"
           >
             {uploading ? (
               <>

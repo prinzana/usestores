@@ -16,22 +16,22 @@ import offlineCache from '../../db/offlineCache';
 export const checkDeviceAlreadySold = async (deviceId, storeId) => {
   const sid = Number(storeId);
   if (isNaN(sid) || !deviceId) return false;
-  
+
   const normalized = deviceId.trim();
-  
+
   // Check local cache first
   const localSold = await offlineCache.checkDeviceSold(normalized, sid);
   if (localSold) return true;
-  
+
   // Check Supabase
   const { data, error } = await supabase
     .from('dynamic_sales')
     .select('id, device_id')
     .eq('store_id', sid)
     .eq('status', 'sold');
-    
+
   if (error || !data) return false;
-  
+
   return data.some(sale => {
     const ids = sale.device_id?.split(',').map(d => d.trim().toLowerCase()) || [];
     return ids.includes(normalized.toLowerCase());
@@ -46,7 +46,7 @@ export const checkDeviceAlreadySold = async (deviceId, storeId) => {
 export const createSaleGroup = async (groupData) => {
   const { currentStoreId } = getIdentity();
   const metadata = getCreatorMetadata();
-  
+
   const { data, error } = await supabase
     .from('sale_groups')
     .insert({
@@ -60,7 +60,42 @@ export const createSaleGroup = async (groupData) => {
     })
     .select()
     .single();
-    
+
+  if (error) throw error;
+  return data;
+};
+
+/**
+ * Create multiple sale lines in bulk
+ * @param {Array<Object>} linesData - Array of sale line data objects
+ * @returns {Promise<Array<Object>>}
+ */
+export const createSaleLinesBulk = async (linesData) => {
+  const { currentStoreId } = getIdentity();
+  const metadata = getCreatorMetadata();
+
+  const records = linesData.map(line => ({
+    store_id: currentStoreId,
+    sale_group_id: line.sale_group_id,
+    dynamic_product_id: line.dynamic_product_id,
+    quantity: line.quantity,
+    unit_price: line.unit_price,
+    amount: line.quantity * line.unit_price,
+    payment_method: line.payment_method,
+    device_id: line.device_id || null,
+    dynamic_product_imeis: line.dynamic_product_imeis || line.device_id || null,
+    device_size: line.device_size || null,
+    customer_id: line.customer_id || null,
+    customer_name: line.customer_name || null,
+    status: 'sold',
+    ...metadata
+  }));
+
+  const { data, error } = await supabase
+    .from('dynamic_sales')
+    .insert(records)
+    .select();
+
   if (error) throw error;
   return data;
 };
@@ -74,7 +109,7 @@ export const createSaleGroup = async (groupData) => {
 export const createSaleLine = async (lineData, saleGroupId) => {
   const { currentStoreId } = getIdentity();
   const metadata = getCreatorMetadata();
-  
+
   const { data, error } = await supabase
     .from('dynamic_sales')
     .insert({
@@ -95,7 +130,7 @@ export const createSaleLine = async (lineData, saleGroupId) => {
     })
     .select()
     .single();
-    
+
   if (error) throw error;
   return data;
 };
@@ -112,9 +147,9 @@ export const updateInventoryQty = async (inventoryId, newAvailableQty) => {
     .select('*')
     .eq('id', inventoryId)
     .single();
-    
+
   if (fetchError) throw fetchError;
-  
+
   const { data, error } = await supabase
     .from('dynamic_inventory')
     .update({
@@ -125,7 +160,7 @@ export const updateInventoryQty = async (inventoryId, newAvailableQty) => {
     .eq('id', inventoryId)
     .select()
     .single();
-    
+
   if (error) throw error;
   return data;
 };
@@ -137,7 +172,7 @@ export const updateInventoryQty = async (inventoryId, newAvailableQty) => {
 export const getSales = async () => {
   const { currentStoreId } = getIdentity();
   if (!currentStoreId) return [];
-  
+
   const { data, error } = await supabase
     .from('dynamic_sales')
     .select(`
@@ -146,9 +181,9 @@ export const getSales = async () => {
     `)
     .eq('store_id', currentStoreId)
     .order('sold_at', { ascending: false });
-    
+
   if (error) throw error;
-  
+
   return (data || []).map(sale => ({
     ...sale,
     product_name: sale.dynamic_product?.name || 'Unknown Product',
@@ -164,7 +199,7 @@ export const getSales = async () => {
 export const getSalesByUser = async (userId) => {
   const { currentStoreId } = getIdentity();
   if (!currentStoreId) return [];
-  
+
   const { data, error } = await supabase
     .from('dynamic_sales')
     .select(`
@@ -174,9 +209,9 @@ export const getSalesByUser = async (userId) => {
     .eq('store_id', currentStoreId)
     .eq('created_by_email', userId)
     .order('sold_at', { ascending: false });
-    
+
   if (error) throw error;
-  
+
   return (data || []).map(sale => ({
     ...sale,
     product_name: sale.dynamic_product?.name || 'Unknown Product',
@@ -198,7 +233,7 @@ export const updateSale = async (saleId, updates) => {
       updated_at: new Date().toISOString()
     })
     .eq('id', saleId);
-    
+
   return !error;
 };
 
@@ -212,7 +247,7 @@ export const deleteSale = async (saleId) => {
     .from('dynamic_sales')
     .delete()
     .eq('id', saleId);
-    
+
   return !error;
 };
 
@@ -223,13 +258,13 @@ export const deleteSale = async (saleId) => {
 export const getProducts = async () => {
   const { currentStoreId } = getIdentity();
   if (!currentStoreId) return [];
-  
+
   const { data, error } = await supabase
     .from('dynamic_product')
     .select('*')
     .eq('store_id', currentStoreId)
     .order('name');
-    
+
   if (error) throw error;
   return data || [];
 };
@@ -242,9 +277,9 @@ export const getProducts = async () => {
 export const getProductByBarcode = async (barcode) => {
   const { currentStoreId } = getIdentity();
   if (!currentStoreId || !barcode) return null;
-  
+
   const normalized = barcode.trim();
-  
+
   // First try exact device_id match
   const { data: exactMatch } = await supabase
     .from('dynamic_product')
@@ -252,17 +287,17 @@ export const getProductByBarcode = async (barcode) => {
     .eq('store_id', currentStoreId)
     .eq('device_id', normalized)
     .single();
-    
+
   if (exactMatch) return exactMatch;
-  
+
   // Search in IMEI list
   const { data: products } = await supabase
     .from('dynamic_product')
     .select('*')
     .eq('store_id', currentStoreId);
-    
+
   if (!products) return null;
-  
+
   return products.find(p => {
     const imeis = p.dynamic_product_imeis?.split(',').map(i => i.trim().toLowerCase()) || [];
     return imeis.includes(normalized.toLowerCase());
@@ -276,12 +311,12 @@ export const getProductByBarcode = async (barcode) => {
 export const getInventory = async () => {
   const { currentStoreId } = getIdentity();
   if (!currentStoreId) return [];
-  
+
   const { data, error } = await supabase
     .from('dynamic_inventory')
     .select('*')
     .eq('store_id', currentStoreId);
-    
+
   if (error) throw error;
   return data || [];
 };
@@ -294,14 +329,14 @@ export const getInventory = async () => {
 export const getInventoryForProduct = async (productId) => {
   const { currentStoreId } = getIdentity();
   if (!currentStoreId || !productId) return null;
-  
+
   const { data, error } = await supabase
     .from('dynamic_inventory')
     .select('*')
     .eq('store_id', currentStoreId)
     .eq('dynamic_product_id', productId)
     .single();
-    
+
   if (error) return null;
   return data;
 };
@@ -313,13 +348,13 @@ export const getInventoryForProduct = async (productId) => {
 export const getCustomers = async () => {
   const { currentStoreId } = getIdentity();
   if (!currentStoreId) return [];
-  
+
   const { data, error } = await supabase
     .from('customer')
     .select('*')
     .eq('store_id', currentStoreId)
     .order('fullname');
-    
+
   if (error) return [];
   return data || [];
 };
@@ -331,13 +366,13 @@ export const getCustomers = async () => {
 export const checkIsOwner = async () => {
   const { currentStoreId, currentUserEmail } = getIdentity();
   if (!currentStoreId || !currentUserEmail) return false;
-  
+
   const { data } = await supabase
     .from('stores')
     .select('email_address')
     .eq('id', currentStoreId)
     .single();
-    
+
   return data?.email_address?.toLowerCase().trim() === currentUserEmail;
 };
 
@@ -345,6 +380,7 @@ const salesServices = {
   checkDeviceAlreadySold,
   createSaleGroup,
   createSaleLine,
+  createSaleLinesBulk,
   updateInventoryQty,
   getSales,
   getSalesByUser,
@@ -358,6 +394,6 @@ const salesServices = {
   checkIsOwner,
   getIdentity,
 
-  
+
 };
 export default salesServices;

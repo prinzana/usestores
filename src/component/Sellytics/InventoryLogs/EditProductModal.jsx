@@ -39,7 +39,7 @@ export default function EditProductModal({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.name.trim()) return;
-    
+
     onSubmit(product.id, {
       ...formData,
       selling_price: parseFloat(formData.selling_price) || 0,
@@ -145,7 +145,7 @@ export default function EditProductModal({
             {/* Trackable Note */}
             {product.is_unique && (
               <div className="p-4 bg-purple-50 dark:bg-purple-900/20 rounded-xl text-sm text-purple-700 dark:text-purple-300">
-                This is a trackable product. Quantity is managed via device IDs/IMEIs.
+                This is a trackable product. Quantity is managed via Product IDs/IMEIs.
               </div>
             )}
           </form>

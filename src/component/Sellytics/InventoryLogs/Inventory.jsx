@@ -3,9 +3,9 @@ import React, { useState, useCallback } from 'react';
 import { Toaster } from 'react-hot-toast';
 import toast from 'react-hot-toast';
 import { AnimatePresence } from 'framer-motion';
-import { 
-  Package, Search, RefreshCw, Wifi, WifiOff, Bell, 
-  Filter, History, BarChart3, Scan,  Loader2, ChevronLeft, ChevronRight
+import {
+  Package, Search, RefreshCw, Wifi, WifiOff, Bell,
+  Filter, History, BarChart3, Scan, Loader2, ChevronLeft, ChevronRight
 } from 'lucide-react';
 
 // Hooks
@@ -17,7 +17,7 @@ import usePagination from './hooks/usePagination';
 import useLowStock from './hooks/useLowStock';
 import useNotifications from './hooks/useNotifications';
 
-// .
+// Components
 import InventoryCard from './InventoryCard';
 import ProductDetailSheet from './ProductDetailSheet';
 import ScannerModal from './ScannerModal';
@@ -28,12 +28,13 @@ import ImeiEditorModal from './ImeiEditorModal';
 import HistoryPage from './HistoryPage';
 import EvaluationPage from './EvaluationPage';
 import NotificationPanel from './NotificationPanel';
+import BulkRestockModal from './BulkRestockModal'; // NEW Import
 
 // Services
 import inventoryService from './services/inventoryServices';
 
 
-export default function InventoryManager() {
+export default function Inventory() {
   // Core data
   const {
     storeId,
@@ -41,7 +42,6 @@ export default function InventoryManager() {
     inventory,
     loading,
     isOnline,
-   
     canAdjust,
     canDelete,
     fetchInventory,
@@ -52,9 +52,7 @@ export default function InventoryManager() {
   const {
     pendingCount,
     isSyncing,
-    
     syncAll,
-    
     queueInventoryUpdate,
     queueImeiUpdate,
     queueAdjustment
@@ -67,7 +65,6 @@ export default function InventoryManager() {
     stockFilter,
     setStockFilter,
     filteredInventory,
-
   } = useInventorySearch(inventory);
 
   // Pagination
@@ -97,6 +94,7 @@ export default function InventoryManager() {
   const [activeTab, setActiveTab] = useState('inventory'); // 'inventory' | 'history' | 'evaluation'
   const [selectedItem, setSelectedItem] = useState(null);
   const [restockItem, setRestockItem] = useState(null);
+  const [showBulkRestock, setShowBulkRestock] = useState(false); // NEW State
   const [adjustItem, setAdjustItem] = useState(null);
   const [editItem, setEditItem] = useState(null);
   const [imeiItem, setImeiItem] = useState(null);
@@ -126,7 +124,7 @@ export default function InventoryManager() {
 
   const scanner = useScanner(handleScanSuccess);
 
-  // Handle restock
+  // Handle restock (Single)
   const handleRestock = useCallback(async (data) => {
     setIsSubmitting(true);
     try {
@@ -155,7 +153,7 @@ export default function InventoryManager() {
         });
         toast.success('Restock queued for sync');
       }
-      
+
       await fetchInventory();
       setRestockItem(null);
       setSelectedItem(null);
@@ -164,6 +162,40 @@ export default function InventoryManager() {
     }
     setIsSubmitting(false);
   }, [isOnline, storeId, userEmail, fetchInventory, queueInventoryUpdate, addNotification]);
+
+  // NEW: Bulk Restock Handler
+  const handleBulkRestock = useCallback(async (items) => {
+    setIsSubmitting(true);
+    try {
+      if (isOnline) {
+        const result = await inventoryService.restockProductsBulk(items, storeId, userEmail);
+
+        if (result.failed.length === 0) {
+          toast.success(`Successfully restocked ${result.successful.length} products`);
+          await addNotification('restock', `Bulk restock: ${result.successful.length} items`);
+        } else {
+          toast.error(`Partially successful. ${result.failed.length} items failed.`);
+        }
+      } else {
+        // Offline Mode
+        for (const item of items) {
+          await queueInventoryUpdate(item.productId, 'restock', {
+            quantity: item.quantity,
+            reason: item.reason
+          });
+        }
+        toast.success(`Restock for ${items.length} items queued for sync`);
+      }
+
+      await fetchInventory();
+      setShowBulkRestock(false);
+    } catch (err) {
+      toast.error(err.message || 'Failed to process bulk restock');
+      console.error(err);
+    }
+    setIsSubmitting(false);
+  }, [isOnline, storeId, userEmail, fetchInventory, queueInventoryUpdate, addNotification]);
+
 
   // Handle adjust stock
   const handleAdjustStock = useCallback(async (inventoryId, difference, reason) => {
@@ -177,7 +209,7 @@ export default function InventoryManager() {
         await queueAdjustment(inventoryId, difference, reason);
         toast.success('Adjustment queued for sync');
       }
-      
+
       await fetchInventory();
       setAdjustItem(null);
       setSelectedItem(null);
@@ -198,7 +230,7 @@ export default function InventoryManager() {
         await queueInventoryUpdate(productId, 'update', updates);
         toast.success('Update queued for sync');
       }
-      
+
       await fetchInventory();
       setEditItem(null);
       setSelectedItem(null);
@@ -211,7 +243,7 @@ export default function InventoryManager() {
   // Handle delete product
   const handleDeleteProduct = useCallback(async () => {
     if (!selectedItem) return;
-    
+
     const confirmed = window.confirm('Are you sure you want to delete this product? This cannot be undone.');
     if (!confirmed) return;
 
@@ -271,90 +303,83 @@ export default function InventoryManager() {
   }
 
   return (
-  
-  
-  
- <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
-  <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-    {/* Header */}
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
+      <div className="w-full max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Header */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
+          <div>
+            <p className="text-sm text-slate-500 mt-1">
+              {inventory.length} products • {lowStockItems.length} low stock
+            </p>
+          </div>
 
+          {/* Actions */}
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {/* Connection Status */}
+            <div
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap ${isOnline
+                ? 'bg-emerald-100 text-emerald-700'
+                : 'bg-amber-100 text-amber-700'
+                }`}
+            >
+              {isOnline ? (
+                <Wifi className="w-3.5 h-3.5" />
+              ) : (
+                <WifiOff className="w-3.5 h-3.5" />
+              )}
+              {isOnline ? 'Online' : 'Offline'}
+            </div>
 
-    <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
-      <div>
-      
-        <p className="text-sm text-slate-500 mt-1">
-          {inventory.length} products • {lowStockItems.length} low stock
-        </p>
-      </div>
+            {/* Pending Sync */}
+            {pendingCount > 0 && (
+              <button
+                onClick={syncAll}
+                disabled={!isOnline || isSyncing}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 disabled:bg-amber-300 text-white rounded-lg text-xs font-medium transition-colors whitespace-nowrap"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`}
+                />
+                Sync ({pendingCount})
+              </button>
+            )}
 
-      {/* Actions */}
-      <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-        {/* Connection Status */}
-        <div
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap ${
-            isOnline
-              ? 'bg-emerald-100 text-emerald-700'
-              : 'bg-amber-100 text-amber-700'
-          }`}
-        >
-          {isOnline ? (
-            <Wifi className="w-3.5 h-3.5" />
-          ) : (
-            <WifiOff className="w-3.5 h-3.5" />
-          )}
-          {isOnline ? 'Online' : 'Offline'}
+            {/* Notifications */}
+            <button
+              onClick={() => setShowNotifications(true)}
+              className="relative p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50"
+            >
+              <Bell className="w-5 h-5 text-slate-600" />
+              {unreadCount > 0 && (
+                <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                  {unreadCount}
+                </div>
+              )}
+            </button>
+
+            {/* Bulk Restock Button (NEW) */}
+            <button
+              onClick={() => setShowBulkRestock(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white border border-transparent rounded-xl font-medium hover:bg-slate-800 transition-colors whitespace-nowrap"
+            >
+              <Package className="w-4 h-4" />
+              <span className="hidden sm:inline">Bulk</span>
+            </button>
+
+            {/* Scan */}
+            <button
+              onClick={() => scanner.openScanner('camera')}
+              className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 transition-colors whitespace-nowrap"
+            >
+              <Scan className="w-4 h-4" />
+              <span className="hidden sm:inline">Scan</span>
+            </button>
+          </div>
         </div>
 
-        {/* Pending Sync */}
-        {pendingCount > 0 && (
-          <button
-            onClick={syncAll}
-            disabled={!isOnline || isSyncing}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 disabled:bg-amber-300 text-white rounded-lg text-xs font-medium transition-colors whitespace-nowrap"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`}
-            />
-            Sync ({pendingCount})
-          </button>
-        )}
-
-        {/* Notifications */}
-        <button
-          onClick={() => setShowNotifications(true)}
-          className="relative p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50"
-        >
-          <Bell className="w-5 h-5 text-slate-600" />
-          {unreadCount > 0 && (
-            <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-              {unreadCount}
-            </div>
-          )}
-        </button>
-
-        {/* Scan */}
-        <button
-          onClick={() => scanner.openScanner('camera')}
-          className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 transition-colors whitespace-nowrap"
-        >
-          <Scan className="w-4 h-4" />
-          <span className="hidden sm:inline">Scan</span>
-        </button>
-      </div>
-    </div>
-
-
-
-
-
-
-
-
-
-
-    {/* Tab Navigation */}
-    <div
-      className="
+        {/* Tab Navigation */}
+        <div
+          className="
         flex gap-1 p-1
         bg-slate-100 dark:bg-slate-800
         rounded-xl
@@ -362,44 +387,40 @@ export default function InventoryManager() {
         sm:overflow-visible
         no-scrollbar
       "
-    >
-      <button
-        onClick={() => setActiveTab('inventory')}
-        className={`flex-1 min-w-[120px] sm:min-w-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-          activeTab === 'inventory'
-            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-        }`}
-      >
-        <Package className="w-4 h-4" />
-        Inventory
-      </button>
+        >
+          <button
+            onClick={() => setActiveTab('inventory')}
+            className={`flex-1 min-w-[120px] sm:min-w-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${activeTab === 'inventory'
+              ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+              }`}
+          >
+            <Package className="w-4 h-4" />
+            Inventory
+          </button>
 
-      <button
-        onClick={() => setActiveTab('history')}
-        className={`flex-1 min-w-[120px] sm:min-w-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-          activeTab === 'history'
-            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-        }`}
-      >
-        <History className="w-4 h-4" />
-        History
-      </button>
+          <button
+            onClick={() => setActiveTab('history')}
+            className={`flex-1 min-w-[120px] sm:min-w-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${activeTab === 'history'
+              ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+              }`}
+          >
+            <History className="w-4 h-4" />
+            History
+          </button>
 
-      <button
-        onClick={() => setActiveTab('evaluation')}
-        className={`flex-1 min-w-[120px] sm:min-w-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-          activeTab === 'evaluation'
-            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
-            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-        }`}
-      >
-        <BarChart3 className="w-4 h-4" />
-        Evaluation
-      </button>
-    </div>
-
+          <button
+            onClick={() => setActiveTab('evaluation')}
+            className={`flex-1 min-w-[120px] sm:min-w-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${activeTab === 'evaluation'
+              ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+              }`}
+          >
+            <BarChart3 className="w-4 h-4" />
+            Evaluation
+          </button>
+        </div>
 
         {/* Content */}
         {activeTab === 'inventory' && (
@@ -423,11 +444,10 @@ export default function InventoryManager() {
                   <button
                     key={filter}
                     onClick={() => { setStockFilter(filter); resetPage(); }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
-                      stockFilter === filter
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
-                    }`}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${stockFilter === filter
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
+                      }`}
                   >
                     {filter === 'all' ? 'All' : filter === 'in' ? 'In Stock' : filter === 'low' ? 'Low Stock' : 'Out of Stock'}
                   </button>
@@ -560,6 +580,17 @@ export default function InventoryManager() {
         onManualSubmit={scanner.handleManualSubmit}
         onClose={scanner.closeScanner}
       />
+
+      {/* NEW: Bulk Restock Modal */}
+      {showBulkRestock && (
+        <BulkRestockModal
+          products={inventory}
+          onClose={() => setShowBulkRestock(false)}
+          onSubmit={handleBulkRestock}
+          isSubmitting={isSubmitting}
+          onScanClick={() => scanner.openScanner('external')}
+        />
+      )}
 
       <NotificationPanel
         show={showNotifications}

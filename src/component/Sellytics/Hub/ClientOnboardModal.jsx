@@ -35,9 +35,9 @@ export default function ClientOnboardModal({
       {/* Modal Container */}
       <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-lg md:max-w-2xl max-h-[90vh] flex flex-col my-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 pb-4 border-b border-slate-200">
-          <h3 className="text-xl font-semibold flex items-center gap-3">
-            <Building2 className="w-6 h-6 text-indigo-600" />
+        <div className="flex items-center bg-indigo-900 justify-between p-6 pb-4 border-b border-slate-200">
+          <h3 className="text-xl font-semibold flex items-center gap-3 text-gray-50">
+            <Building2 className="w-6 h-6 text-gray-500" />
             {isEditMode ? "Edit External Client" : "Onboard External Client"}
           </h3>
           <button

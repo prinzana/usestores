@@ -22,15 +22,25 @@ export default function EntryRow({ entry, onDelete, isLastRow }) {
         {new Date(entry.created_at).toLocaleDateString()}
       </td>
       <td className="py-4 px-4 font-medium">
-        {entry.warehouse_product_id?.product_name || "Unknown"}
+        <div className="flex flex-col">
+          <span>{entry.warehouse_product_id?.product_name || `Unknown (PID: ${entry.warehouse_product_id_raw || entry.warehouse_product_id})`}</span>
+          {entry.unique_identifiers && entry.unique_identifiers.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-1">
+              {entry.unique_identifiers.map((id, idx) => (
+                <span key={idx} className="bg-slate-100 text-[9px] px-1.5 py-0.5 rounded font-mono text-slate-500 border border-slate-200">
+                  {id}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       </td>
       <td className="py-4 px-4">
         <span
-          className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${
-            entry.movement_type === "IN"
+          className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${entry.movement_type === "IN"
               ? "bg-emerald-100 text-emerald-700"
               : "bg-rose-100 text-rose-700"
-          }`}
+            }`}
         >
           {entry.movement_type}
         </span>
@@ -50,9 +60,8 @@ export default function EntryRow({ entry, onDelete, isLastRow }) {
 
         {dropdownOpen && (
           <div
-            className={`absolute right-0 w-40 bg-white rounded-lg shadow-lg border border-slate-200 z-10 ${
-              isLastRow ? "bottom-full mb-2" : "top-full mt-2"
-            }`}
+            className={`absolute right-0 w-40 bg-white rounded-lg shadow-lg border border-slate-200 z-10 ${isLastRow ? "bottom-full mb-2" : "top-full mt-2"
+              }`}
           >
             <button
               onClick={() => {

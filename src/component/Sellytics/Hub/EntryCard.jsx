@@ -9,8 +9,17 @@ export default function EntryCard({ entry, onDelete }) {
       <div className="flex justify-between items-start mb-3">
         <div className="flex-1 pr-8">
           <p className="font-medium text-slate-900">
-            {entry.warehouse_product_id?.product_name || "Unknown"}
+            {entry.warehouse_product_id?.product_name || `Unknown (PID: ${entry.warehouse_product_id_raw || entry.warehouse_product_id})`}
           </p>
+          {entry.unique_identifiers && entry.unique_identifiers.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-1 mb-2">
+              {entry.unique_identifiers.map((id, idx) => (
+                <span key={idx} className="bg-slate-200/50 text-[8px] px-1.5 py-0.5 rounded font-mono text-slate-600 border border-slate-200">
+                  {id}
+                </span>
+              ))}
+            </div>
+          )}
           <p className="text-xs text-slate-500 mt-1">
             {new Date(entry.created_at).toLocaleDateString(undefined, {
               weekday: "short",
@@ -47,11 +56,10 @@ export default function EntryCard({ entry, onDelete }) {
 
       <div className="flex items-center justify-between">
         <span
-          className={`px-3 py-1 rounded-full text-xs font-bold ${
-            entry.movement_type === "IN"
+          className={`px-3 py-1 rounded-full text-xs font-bold ${entry.movement_type === "IN"
               ? "bg-emerald-100 text-emerald-700"
               : "bg-rose-100 text-rose-700"
-          }`}
+            }`}
         >
           {entry.movement_type === "IN" ? "+" : "-"}
           {entry.quantity}

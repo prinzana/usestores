@@ -75,7 +75,7 @@ export default function ReturnsTable({
                 Product
               </th>
               <th className="px-4 py-3 text-left text-sm font-semibold">
-                Device ID
+                Product ID
               </th>
               <th className="px-4 py-3 text-left text-sm font-semibold">
                 Customer
@@ -105,11 +105,10 @@ export default function ReturnsTable({
                 key={ret.id}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className={`border-b border-slate-200 dark:border-slate-700 ${
-                  selectedIds.includes(ret.id)
+                className={`border-b border-slate-200 dark:border-slate-700 ${selectedIds.includes(ret.id)
                     ? 'bg-indigo-50 dark:bg-indigo-900/20'
                     : ''
-                }`}
+                  }`}
               >
                 <td className="px-4 py-3">
                   <button onClick={() => onToggleSelect(ret.id)}>
@@ -146,9 +145,8 @@ export default function ReturnsTable({
 
                 <td className="px-4 py-3">
                   <span
-                    className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
-                      statusColors[ret.status] || statusColors.Pending
-                    }`}
+                    className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${statusColors[ret.status] || statusColors.Pending
+                      }`}
                   >
                     {ret.status}
                   </span>

@@ -43,7 +43,7 @@ export default function SaleSearchForm({ onSearch, searching }) {
 
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-            Device ID
+            Product ID
           </label>
           <input
             type="text"

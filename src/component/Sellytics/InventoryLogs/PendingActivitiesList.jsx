@@ -4,8 +4,8 @@
  */
 import React from 'react';
 import { motion } from 'framer-motion';
-import { 
-  Clock, Pause, Play, Trash2, 
+import {
+  Clock, Pause, Play, Trash2,
   Package, RefreshCw, Plus, Minus
 } from 'lucide-react';
 
@@ -60,7 +60,7 @@ export default function PendingActivitiesList({
                 )}
               </button>
             )}
-            
+
             <button
               onClick={onSync}
               disabled={!isOnline || isSyncing}
@@ -135,11 +135,10 @@ export default function PendingActivitiesList({
             className="p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
           >
             <div className="flex items-center gap-3">
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                update.action === 'add'
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${update.action === 'add'
                   ? 'bg-emerald-100 dark:bg-emerald-900/30'
                   : 'bg-red-100 dark:bg-red-900/30'
-              }`}>
+                }`}>
                 {update.action === 'add' ? (
                   <Plus className="w-4 h-4 text-emerald-600" />
                 ) : (
@@ -148,7 +147,7 @@ export default function PendingActivitiesList({
               </div>
               <div>
                 <p className="font-medium text-slate-900 dark:text-white text-sm">
-                  {update.action === 'add' ? 'Add' : 'Remove'} Device ID
+                  {update.action === 'add' ? 'Add' : 'Remove'} Product ID
                 </p>
                 <p className="text-xs text-slate-500 font-mono">
                   {update.imei}

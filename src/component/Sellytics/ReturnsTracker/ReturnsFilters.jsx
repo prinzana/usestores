@@ -31,12 +31,12 @@ export default function ReturnsFilters({
         <div>
           <label className="flex gap-2 mb-2 font-medium">
             <Smartphone className="w-4 h-4" />
-            Device ID
+            Product ID
           </label>
           <input
             value={deviceIdQuery}
             onChange={e => setDeviceIdQuery(e.target.value)}
-            placeholder="Enter Device ID"
+            placeholder="Enter Product ID"
             disabled={isLoading}
             className="w-full px-4 py-3 border rounded-xl dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500"
           />

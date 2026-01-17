@@ -1,6 +1,6 @@
-// src/components/stockTransfer/TransferHistoryTable.jsx
 import { motion } from "framer-motion";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import OfflineIndicator from "../SalesDashboard/Component/OfflineIndicator";
 
 export default function TransferHistoryTable({
   entries,
@@ -48,7 +48,7 @@ export default function TransferHistoryTable({
           <div className="flex flex-col gap-3">
             {entries.map((t, index) => (
               <motion.div
-                key={t.id}
+                key={t._offline_id || t.id}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.02 }}
@@ -88,13 +88,22 @@ export default function TransferHistoryTable({
                     </button>
                   </div>
 
-                  {/* Meta */}
                   <div className="sm:text-right text-xs text-slate-500">
                     <div>
                       {new Date(t.requested_at).toLocaleDateString()}
                     </div>
-                    <div className="mt-1 font-semibold uppercase text-indigo-600">
-                      {t.status}
+                    <div className="mt-1 flex items-center justify-end gap-2">
+                      {t._offline_status !== 'synced' && (
+                        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-900/30 border border-amber-100 dark:border-amber-800">
+                          <OfflineIndicator status={t._offline_status} size="xs" />
+                          <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase">
+                            {navigator.onLine ? 'Syncing...' : 'Offline'}
+                          </span>
+                        </div>
+                      )}
+                      <span className="font-semibold uppercase text-indigo-600">
+                        {t.status}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -130,10 +139,9 @@ export default function TransferHistoryTable({
                       onClick={() => paginate(page)}
                       className={`
                         px-4 py-2 rounded-lg font-medium
-                        ${
-                          currentPage === page
-                            ? "bg-indigo-600 text-white"
-                            : "bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600"
+                        ${currentPage === page
+                          ? "bg-indigo-600 text-white"
+                          : "bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600"
                         }
                       `}
                     >

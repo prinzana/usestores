@@ -7,12 +7,12 @@ import toast from 'react-hot-toast';
 import ReceiptPreview from './ReceiptPreview';
 import ReceiptEditModal from './ReceiptEditModal';
 
-export default function ReceiptModal({ 
-  isOpen, 
-  onClose, 
-  receipt, 
-  saleGroup, 
-  store, 
+export default function ReceiptModal({
+  isOpen,
+  onClose,
+  receipt,
+  saleGroup,
+  store,
   productGroups,
   styles,
   onUpdate,
@@ -37,7 +37,7 @@ export default function ReceiptModal({
     try {
       const canvas = await html2canvas(element, { scale: 3, useCORS: true });
       const imgData = canvas.toDataURL('image/jpeg', 0.9);
-      
+
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -49,7 +49,7 @@ export default function ReceiptModal({
 
       pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
       pdf.save(`receipt-${receipt.receipt_id}.pdf`);
-      
+
       toast.success('Receipt downloaded!', { id: toastId });
     } catch (error) {
       console.error('Download error:', error);
@@ -139,8 +139,8 @@ export default function ReceiptModal({
                   <p className="text-center text-slate-600 dark:text-slate-400 text-sm font-medium">
                     Scan to view receipt online
                   </p>
-                  <img 
-                    src={qrCodeUrl} 
+                  <img
+                    src={qrCodeUrl}
                     alt="QR Code"
                     className="border-8 border-white dark:border-slate-800 rounded-2xl shadow-lg"
                   />
@@ -177,7 +177,7 @@ export default function ReceiptModal({
                 <QrCode className="w-4 h-4" />
                 <span className="hidden sm:inline">QR</span>
               </button>
-              
+
               <button
                 onClick={() => setShowEditModal(true)}
                 className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm"
@@ -185,7 +185,7 @@ export default function ReceiptModal({
                 <Edit className="w-4 h-4" />
                 <span className="hidden sm:inline">Edit</span>
               </button>
-              
+
               <button
                 onClick={handlePrint}
                 className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm"
@@ -193,7 +193,7 @@ export default function ReceiptModal({
                 <Printer className="w-4 h-4" />
                 <span className="hidden sm:inline">Print</span>
               </button>
-              
+
               <button
                 onClick={handleShare}
                 className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm"
@@ -206,7 +206,7 @@ export default function ReceiptModal({
             <div className="flex gap-3">
               <button
                 onClick={handleDownload}
-                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold transition shadow-lg shadow-indigo-500/30"
+                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-indigo-900 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold transition shadow-lg shadow-indigo-500/30"
               >
                 <Download className="w-5 h-5" />
                 Download PDF

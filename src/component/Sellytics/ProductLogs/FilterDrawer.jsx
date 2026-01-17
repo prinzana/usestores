@@ -20,12 +20,12 @@ const SORT_OPTIONS = [
   { key: 'price-desc', label: 'Price: High to Low' }
 ];
 
-export default function FilterDrawer({ 
-  activeFilter, 
-  sortBy, 
-  onFilterChange, 
-  onSortChange, 
-  onClose 
+export default function FilterDrawer({
+  activeFilter,
+  sortBy,
+  onFilterChange,
+  onSortChange,
+  onClose
 }) {
   return (
     <motion.div
@@ -127,7 +127,7 @@ export default function FilterDrawer({
         <div className="p-5 border-t border-slate-200 dark:border-slate-800">
           <button
             onClick={onClose}
-            className="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all"
+            className="w-full py-3 bg-indigo-900 text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all"
           >
             Apply Filters
           </button>

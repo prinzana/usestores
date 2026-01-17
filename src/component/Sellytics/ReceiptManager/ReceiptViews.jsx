@@ -102,7 +102,7 @@ export default function ReceiptView() {
     try {
       const canvas = await html2canvas(element, { scale: 3, useCORS: true });
       const imgData = canvas.toDataURL('image/jpeg', 0.9);
-      
+
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -114,7 +114,7 @@ export default function ReceiptView() {
 
       pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
       pdf.save(`receipt-${receipt_id}.pdf`);
-      
+
       toast.success('Receipt downloaded!', { id: toastId });
     } catch (error) {
       console.error('Download error:', error);
@@ -148,7 +148,7 @@ export default function ReceiptView() {
           </p>
           <a
             href="/"
-            className="inline-block px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold transition shadow-lg"
+            className="inline-block px-6 py-3 rounded-xl bg-indigo-900 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold transition shadow-lg"
           >
             Go Home
           </a>
@@ -159,8 +159,8 @@ export default function ReceiptView() {
 
   return (
     <>
-     
-      
+
+
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 py-8 px-4">
         <div className="max-w-2xl mx-auto space-y-6">
           {/* Header */}
@@ -210,7 +210,7 @@ export default function ReceiptView() {
             </button>
             <button
               onClick={handleDownload}
-              className="flex items-center justify-center gap-3 px-6 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-2xl font-semibold transition-all shadow-lg shadow-indigo-500/30"
+              className="flex items-center justify-center gap-3 px-6 py-4 bg-indigo-900 hover:from-indigo-700 hover:to-purple-700 text-white rounded-2xl font-semibold transition-all shadow-lg shadow-indigo-500/30"
             >
               <Download className="w-5 h-5" />
               Download PDF

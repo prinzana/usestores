@@ -4,8 +4,8 @@
  * @version 2.0.0
  */
 import React from 'react';
-import { 
-  X, Plus, Trash2, Scan, Package, Hash, 
+import {
+  X, Plus, Trash2, Scan, Package, Hash,
   CreditCard, User, Mail, Loader2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -36,7 +36,8 @@ export default function CheckoutForm({
   onOpenScanner,
   onSubmit,
   onCancel,
-  formatPrice
+  formatPrice,
+  isEditing = false // New Prop
 }) {
   const paymentMethods = ['Cash', 'Card', 'Bank Transfer', 'Wallet'];
 
@@ -77,14 +78,14 @@ export default function CheckoutForm({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                New Sale
+                {isEditing ? 'Edit Sale' : 'New Sale'}
               </h2>
               <p className="text-xs text-slate-500">
-                {isOnline ? '🟢 Online' : '🟠 Offline - will sync later'}
+                {isOnline ? '🟢 Online' : '🟠 Offline'} {!isOnline && isEditing ? '(Editing Pending)' : (!isOnline ? '- will sync later' : '')}
               </p>
             </div>
           </div>
-          <button 
+          <button
             onClick={onCancel}
             className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
@@ -125,11 +126,10 @@ export default function CheckoutForm({
 
                     {/* Inventory Warning */}
                     {line.dynamic_product_id && getInventoryWarning(line.dynamic_product_id) && (
-                      <div className={`text-xs px-2 py-1 rounded ${
-                        getInventoryWarning(line.dynamic_product_id).type === 'error'
-                          ? 'bg-red-100 text-red-700'
-                          : 'bg-amber-100 text-amber-700'
-                      }`}>
+                      <div className={`text-xs px-2 py-1 rounded ${getInventoryWarning(line.dynamic_product_id).type === 'error'
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-amber-100 text-amber-700'
+                        }`}>
                         {getInventoryWarning(line.dynamic_product_id).message}
                       </div>
                     )}
@@ -143,7 +143,7 @@ export default function CheckoutForm({
                     >
                       <Scan className="w-4 h-4" />
                     </button>
-                    
+
                     {lines.length > 1 && (
                       <button
                         onClick={() => onRemoveLine(line.id)}
@@ -181,13 +181,13 @@ export default function CheckoutForm({
                   </div>
                 </div>
 
-                {/* Device IDs (for unique products) */}
+                {/* Product IDs (for unique products) */}
                 {(line.isUnique || line.deviceRows?.some(r => r.deviceId)) && (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-medium text-slate-500 flex items-center gap-1">
                         <Hash className="w-3 h-3" />
-                        Device IDs / IMEIs
+                        Product IDs / IMEIs
                       </label>
                       <button
                         onClick={() => onAddDeviceRow(line.id)}
@@ -213,12 +213,11 @@ export default function CheckoutForm({
                               onConfirmDeviceRow(line.id, row.key, e.target.value);
                             }
                           }}
-                          placeholder={`Device ID #${rowIndex + 1}`}
-                          className={`flex-1 px-3 py-1.5 text-sm border rounded-lg bg-white dark:bg-slate-900 ${
-                            row.isScanned 
-                              ? 'border-emerald-300 bg-emerald-50' 
-                              : 'border-slate-200 dark:border-slate-700'
-                          }`}
+                          placeholder={`Product ID #${rowIndex + 1}`}
+                          className={`flex-1 px-3 py-1.5 text-sm border rounded-lg bg-white dark:bg-slate-900 ${row.isScanned
+                            ? 'border-emerald-300 bg-emerald-50'
+                            : 'border-slate-200 dark:border-slate-700'
+                            }`}
                         />
                         <input
                           type="text"
@@ -266,11 +265,10 @@ export default function CheckoutForm({
                 <button
                   key={method}
                   onClick={() => onPaymentMethodChange(method)}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    paymentMethod === method
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
-                  }`}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${paymentMethod === method
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                    }`}
                 >
                   {method}
                 </button>
@@ -348,7 +346,7 @@ export default function CheckoutForm({
                 </>
               ) : (
                 <>
-                  Complete Sale
+                  {isEditing ? 'Update Sale' : 'Complete Sale'}
                 </>
               )}
             </button>

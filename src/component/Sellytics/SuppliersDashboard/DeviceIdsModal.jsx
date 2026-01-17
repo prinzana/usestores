@@ -17,18 +17,17 @@ export default function DeviceIdsModal({ item, open, onClose, search }) {
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-2xl font-bold mb-6">
-          {item.device_name} - Device IDs ({ids.length})
+          {item.device_name} - Product IDs ({ids.length})
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {ids.map((id, i) => (
             <div
               key={i}
-              className={`p-3 rounded-lg font-mono text-sm break-all ${
-                highlighted && id.toLowerCase().includes(highlighted)
+              className={`p-3 rounded-lg font-mono text-sm break-all ${highlighted && id.toLowerCase().includes(highlighted)
                   ? 'bg-yellow-100 dark:bg-yellow-900'
                   : 'bg-slate-100 dark:bg-slate-700'
-              }`}
+                }`}
             >
               {id}
             </div>

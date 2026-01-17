@@ -1,6 +1,6 @@
 /**
  * SwiftInventory - IMEI Editor Modal
- * Modal for managing IMEIs/device IDs for unique products (unsold only)
+ * Modal for managing IMEIs/Product IDs for unique products (unsold only)
  */
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -23,20 +23,20 @@ export default function ImeiEditorModal({
   const storeId = item?.store_id;
 
   // Hook returns all IMEIs, sold, and in-stock IDs
-  const { imeis: allImeis, inStock, refresh } = useProductStock(product?.id, storeId);
+  const { imeis: allImeis, inStock, sold, refresh } = useProductStock(product?.id, storeId);
 
   if (!product) return null;
 
   const handleAddImei = async () => {
     const trimmed = newImei.trim();
     if (!trimmed) {
-      toast.error('Please enter a device ID');
+      toast.error('Please enter a Product ID');
       return;
     }
 
     // Prevent duplicates in all IMEIs (sold or not)
     if (allImeis.map(i => i.toLowerCase()).includes(trimmed.toLowerCase())) {
-      toast.error('This device ID already exists');
+      toast.error('This Product ID already exists');
       return;
     }
 
@@ -140,14 +140,14 @@ export default function ImeiEditorModal({
             <div className="flex items-start gap-2 sm:gap-3 p-3 sm:p-4 bg-purple-50 dark:bg-purple-900/20 rounded-xl">
               <AlertCircle className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
               <div className="text-xs sm:text-sm text-purple-700 dark:text-purple-300">
-                Each device ID represents one unit in stock. Adding/removing IDs will automatically update the inventory count.
+                Each Product ID represents one unit in stock. Adding/removing IDs will automatically update the inventory count.
               </div>
             </div>
 
-            {/* IMEI List */}
+            {/* Available IDs List */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Tracked IDs</span>
+                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Available IDs</span>
                 <span className="text-sm text-slate-500">{inStock.length} units</span>
               </div>
 
@@ -155,7 +155,7 @@ export default function ImeiEditorModal({
                 {inStock.length === 0 ? (
                   <div className="text-center py-8 text-slate-500">
                     <Box className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                    <p className="font-medium">No IDs tracked</p>
+                    <p className="font-medium">No available IDs</p>
                     <p className="text-sm">Add Product IDs to track inventory</p>
                   </div>
                 ) : (
@@ -185,6 +185,44 @@ export default function ImeiEditorModal({
                 )}
               </div>
             </div>
+
+            {/* Sold IDs List */}
+            {sold.length > 0 && (
+              <div className="space-y-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Sold / Used IDs</span>
+                  <span className="text-sm text-slate-500">{sold.length} units</span>
+                </div>
+
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {sold.map((imei, index) => (
+                    <div key={index} className="flex items-center justify-between p-2 sm:p-3 bg-slate-100 dark:bg-slate-900 rounded-xl opacity-75 group">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-xs font-medium text-slate-500 flex-shrink-0">
+                          <Check className="w-3 h-3 sm:w-4 sm:h-4" />
+                        </div>
+                        <span className="font-mono text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate strike-through decoration-slate-400">
+                          {imei}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] uppercase font-bold text-slate-400 bg-slate-200 dark:bg-slate-800 px-2 py-1 rounded">
+                          SOLD
+                        </span>
+                        <button
+                          onClick={() => handleRemoveImei(imei)}
+                          disabled={isSubmitting}
+                          className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
+                          title="Remove from tracking (Sale record remains)"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Footer */}

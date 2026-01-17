@@ -23,9 +23,8 @@ export default function ActivityCard({ log, onView, onDelete, canDelete }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 flex items-start gap-3 min-w-0">
-          <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-            log.source === 'product' ? 'bg-purple-100 dark:bg-purple-900/30' : 'bg-indigo-100 dark:bg-indigo-900/30'
-          }`}>
+          <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${log.source === 'product' ? 'bg-indigo-900 dark:bg-indigo-900/30' : 'bg-indigo-100 dark:bg-indigo-900/30'
+            }`}>
             {log.source === 'product' ? (
               <Package className="w-5 h-5 text-purple-600 dark:text-purple-400" />
             ) : (
@@ -35,11 +34,10 @@ export default function ActivityCard({ log, onView, onDelete, canDelete }) {
 
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">
-              <span className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
-                log.source === 'product' 
-                  ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300' 
-                  : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'
-              }`}>
+              <span className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide ${log.source === 'product'
+                ? 'bg-indigo-900 text-purple-700 dark:bg-indigo-900/40 dark:text-purple-300'
+                : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'
+                }`}>
                 {log.source}
               </span>
               <span className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">

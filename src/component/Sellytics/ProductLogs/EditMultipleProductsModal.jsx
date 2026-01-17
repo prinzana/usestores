@@ -79,7 +79,7 @@ export default function EditMultipleProductsModal({ productsToEdit, onClose, onS
       for (const product of products) {
         if (!product.name.trim()) throw new Error('Product name required');
         if (product.is_unique && product.deviceIds.filter(Boolean).length === 0)
-          throw new Error(`"${product.name}" needs at least one device ID`);
+          throw new Error(`"${product.name}" needs at least one Product ID`);
 
         const payload = {
           name: product.name.trim(),
@@ -162,7 +162,7 @@ export default function EditMultipleProductsModal({ productsToEdit, onClose, onS
 
           <div className="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
             <button type="button" onClick={onClose} className="flex-1 px-6 py-3 border rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors font-medium">Cancel</button>
-            <button type="submit" disabled={isSubmitting} className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+            <button type="submit" disabled={isSubmitting} className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-indigo-900 text-white rounded-xl font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all">
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save Changes
             </button>
           </div>

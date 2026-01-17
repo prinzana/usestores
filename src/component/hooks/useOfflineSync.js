@@ -18,7 +18,7 @@ export default function useOfflineSync(storeId, onSyncComplete) {
   const [queueCount, setQueueCount] = useState(0);
   const [syncError, setSyncError] = useState(null);
   const [lastSync, setLastSync] = useState(null);
-  
+
   const syncInProgress = useRef(false);
 
   // Network monitoring
@@ -143,6 +143,14 @@ export default function useOfflineSync(storeId, onSyncComplete) {
         return { success: true };
       }
 
+      if (entity_type === 'stock_transfers' && operation === 'create') {
+        // We import dynamically to avoid circular dependencies if any, 
+        // though here it should be fine.
+        const { syncTransfer } = await import('../Sellytics/StockTransfer/stockTransferSyncHandler');
+        const result = await syncTransfer(item);
+        return result;
+      }
+
       throw new Error(`Unsupported: ${entity_type}.${operation}`);
     } catch (error) {
       await offlineCache.markQueueItemFailed(queue_id, error.message);
@@ -161,7 +169,7 @@ export default function useOfflineSync(storeId, onSyncComplete) {
 
     try {
       const items = await offlineCache.getPendingQueueItems(storeId, MAX_ATTEMPTS);
-      
+
       if (!items.length) {
         return { synced: 0, failed: 0 };
       }
@@ -218,7 +226,7 @@ export default function useOfflineSync(storeId, onSyncComplete) {
   // Periodic sync
   useEffect(() => {
     if (!isOnline) return;
-    
+
     const interval = setInterval(() => {
       if (queueCount > 0 && !syncInProgress.current) {
         syncAll();

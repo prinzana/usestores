@@ -4,9 +4,9 @@ import { Download, FileText, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCurrency } from '../../context/currencyContext';
 
-export default function ReturnsActions({ 
+export default function ReturnsActions({
   selectedIds = [],        // ← Default to empty array
-  onDeleteMultiple, 
+  onDeleteMultiple,
   filteredReturns = []     // ← Also protect this
 }) {
   const { formatPrice } = useCurrency();
@@ -23,7 +23,7 @@ export default function ReturnsActions({
     }
 
     const csv = [
-      ['Receipt Code', 'Customer Address', 'Product', 'Device ID', 'Qty', 'Amount', 'Remark', 'Status', 'Returned Date'],
+      ['Receipt Code', 'Customer Address', 'Product', 'Product ID', 'Qty', 'Amount', 'Remark', 'Status', 'Returned Date'],
       ...data.map(r => [
         r.receipt_code || '',
         r.customer_address || '',
@@ -41,7 +41,7 @@ export default function ReturnsActions({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `returns_${new Date().toISOString().slice(0,10)}.csv`;
+    a.download = `returns_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success('Exported successfully');
@@ -70,7 +70,7 @@ ${data.map((r, idx) => `${idx + 1}. ${r.product_name || 'Unknown'} - ${r.receipt
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `returns_report_${new Date().toISOString().slice(0,10)}.txt`;
+    a.download = `returns_report_${new Date().toISOString().slice(0, 10)}.txt`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success('Report generated successfully');

@@ -21,7 +21,7 @@ export default function ReportGenerator({ returns, storeName }) {
       const headers = [
         'Receipt ID',
         'Product Name',
-        'Device ID',
+        'Product ID',
         'Customer Address',
         'Quantity',
         'Amount',
@@ -52,11 +52,11 @@ export default function ReportGenerator({ returns, storeName }) {
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
-      
+
       link.setAttribute('href', url);
       link.setAttribute('download', `returns_report_${new Date().toISOString().split('T')[0]}.csv`);
       link.style.visibility = 'hidden';
-      
+
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -159,7 +159,7 @@ export default function ReportGenerator({ returns, storeName }) {
               <tr>
                 <th>Receipt</th>
                 <th>Product</th>
-                <th>Device ID</th>
+                <th>Product ID</th>
                 <th>Qty</th>
                 <th>Amount</th>
                 <th>Status</th>

@@ -21,7 +21,7 @@ const inventoryService = {
       .select('*')
       .eq('store_id', storeId)
       .order('name');
-    
+
     if (error) throw error;
     return data || [];
   },
@@ -49,7 +49,7 @@ const inventoryService = {
         )
       `)
       .eq('store_id', storeId);
-    
+
     if (error) throw error;
     return data || [];
   },
@@ -59,7 +59,7 @@ const inventoryService = {
       .from('customer')
       .select('id, fullname, email')
       .eq('store_id', storeId);
-    
+
     if (error) throw error;
     return data || [];
   },
@@ -72,7 +72,7 @@ const inventoryService = {
       .eq('id', productId)
       .select()
       .single();
-    
+
     if (error) {
       if (error.code === '23505' && error.message.includes('unique_store_product_name')) {
         throw new Error('A product with this name already exists in your store.');
@@ -87,181 +87,223 @@ const inventoryService = {
       .from('dynamic_product')
       .delete()
       .eq('id', productId);
-    
+
     if (error) throw error;
     return true;
   },
-async adjustStock(inventoryId, difference, reason, userEmail) {
-  try {
-    const { data: inv, error: fetchErr } = await supabase
-      .from('dynamic_inventory')
-      .select('available_qty, dynamic_product_id, store_id')
-      .eq('id', inventoryId)
-      .single();
+  async adjustStock(inventoryId, difference, reason, userEmail) {
+    try {
+      const { data: inv, error: fetchErr } = await supabase
+        .from('dynamic_inventory')
+        .select('available_qty, dynamic_product_id, store_id')
+        .eq('id', inventoryId)
+        .single();
 
-    if (fetchErr) throw fetchErr;
+      if (fetchErr) throw fetchErr;
 
-    const oldQty = inv.available_qty;
-    const newQty = Math.max(0, oldQty + difference);
+      const oldQty = inv.available_qty;
+      const newQty = Math.max(0, oldQty + difference);
 
-    const { error: updateErr } = await supabase
-      .from('dynamic_inventory')
-      .update({
-        available_qty: newQty,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', inventoryId);
+      const { error: updateErr } = await supabase
+        .from('dynamic_inventory')
+        .update({
+          available_qty: newQty,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', inventoryId);
 
-    if (updateErr) throw updateErr;
+      if (updateErr) throw updateErr;
 
-    await this.logAdjustment({
-      store_id: inv.store_id,
-      dynamic_product_id: inv.dynamic_product_id,
-      dynamic_inventory_id: inventoryId,
-      old_quantity: oldQty,
-      new_quantity: newQty,
-      reason,
-      updated_by_email: userEmail
-    });
+      await this.logAdjustment({
+        store_id: inv.store_id,
+        dynamic_product_id: inv.dynamic_product_id,
+        dynamic_inventory_id: inventoryId,
+        old_quantity: oldQty,
+        new_quantity: newQty,
+        reason,
+        updated_by_email: userEmail
+      });
 
-    return { oldQty, newQty };
-  } catch (err) {
-    // 🔥 OFFLINE QUEUE
-    await inventoryCache.queueInventoryAdjustment(
-      inventoryId,
-      this.getIdentity().storeId,
-      difference,
-      reason
-    );
+      return { oldQty, newQty };
+    } catch (err) {
+      // 🔥 OFFLINE QUEUE
+      await inventoryCache.queueInventoryAdjustment(
+        inventoryId,
+        this.getIdentity().storeId,
+        difference,
+        reason
+      );
 
-    return { offline: true };
-  }
-},
-
-
-
-
-
-
-
-
-async restockProduct(productId, storeId, quantity, reason, userEmail) {
-  try {
-    const { data: inv, error: fetchErr } = await supabase
-      .from('dynamic_inventory')
-      .select('id, available_qty')
-      .eq('dynamic_product_id', productId)
-      .eq('store_id', storeId)
-      .single();
-
-    if (fetchErr) throw fetchErr;
-
-    const oldQty = inv.available_qty;
-    const newQty = oldQty + quantity;
-
-    const { error: updateErr } = await supabase
-      .from('dynamic_inventory')
-      .update({
-        available_qty: newQty,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', inv.id);
-
-    if (updateErr) throw updateErr;
-
-    await this.logAdjustment({
-      store_id: storeId,
-      dynamic_product_id: productId,
-      dynamic_inventory_id: inv.id,
-      old_quantity: oldQty,
-      new_quantity: newQty,
-      reason: reason || 'Restock',
-      updated_by_email: userEmail
-    });
-
-    return { oldQty, newQty };
-  } catch (err) {
-    // 🔥 OFFLINE QUEUE
-    await inventoryCache.queueInventoryAdjustment(
-      productId,
-      storeId,
-      quantity,
-      reason || 'Offline restock'
-    );
-
-    return { offline: true };
-  }
-},
-
-
-
-
-
-  
-async addImei(productId, imei, storeId, userEmail) {
-  try {
-    const { data: product, error: fetchErr } = await supabase
-      .from('dynamic_product')
-      .select('dynamic_product_imeis')
-      .eq('id', productId)
-      .single();
-
-    if (fetchErr) throw fetchErr;
-
-    const currentImeis = product.dynamic_product_imeis
-      ? product.dynamic_product_imeis.split(',').map(i => i.trim()).filter(Boolean)
-      : [];
-
-    if (currentImeis.map(i => i.toLowerCase()).includes(imei.toLowerCase())) {
-      throw new Error('IMEI already exists for this product.');
+      return { offline: true };
     }
+  },
 
-    const newImeis = [...currentImeis, imei].join(',');
 
-    const { error: updateErr } = await supabase
-      .from('dynamic_product')
-      .update({ dynamic_product_imeis: newImeis })
-      .eq('id', productId);
 
-    if (updateErr) throw updateErr;
 
-    await this.updateInventoryFromImeis(
-      productId,
-      storeId,
-      currentImeis.length + 1,
-      userEmail,
-      'Added IMEI'
-    );
 
-    return { success: true };
-  } catch (err) {
-    // 🔥 OFFLINE FALLBACK
 
-    await inventoryCache.queueOfflineAction({
-      entity_type: 'imei',
-      operation: 'add',
-      entity_id: productId,
-      store_id: storeId,
-      data: { imei }
-    });
 
-    // ✅ Optimistic local increment (NO currentImeis needed)
-    const inventory = await inventoryCache.getInventoryByProductId(productId, storeId);
-    if (inventory) {
-      await inventoryCache.updateCachedInventory(
+
+  async restockProduct(productId, storeId, quantity, reason, userEmail) {
+    try {
+      const { data: inv, error: fetchErr } = await supabase
+        .from('dynamic_inventory')
+        .select('id, available_qty')
+        .eq('dynamic_product_id', productId)
+        .eq('store_id', storeId)
+        .single();
+
+      if (fetchErr) throw fetchErr;
+
+      const oldQty = inv.available_qty;
+      const newQty = oldQty + quantity;
+
+      const { error: updateErr } = await supabase
+        .from('dynamic_inventory')
+        .update({
+          available_qty: newQty,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', inv.id);
+
+      if (updateErr) throw updateErr;
+
+      await this.logAdjustment({
+        store_id: storeId,
+        dynamic_product_id: productId,
+        dynamic_inventory_id: inv.id,
+        old_quantity: oldQty,
+        new_quantity: newQty,
+        reason: reason || 'Restock',
+        updated_by_email: userEmail
+      });
+
+      return { oldQty, newQty };
+    } catch (err) {
+      // 🔥 OFFLINE QUEUE
+      await inventoryCache.queueInventoryAdjustment(
         productId,
         storeId,
-        inventory.available_qty + 1,
-        'Offline IMEI add'
+        quantity,
+        reason || 'Offline restock'
       );
+
+      return { offline: true };
     }
+  },
 
-    return { offline: true };
+  async restockProductsBulk(items, storeId, userEmail) {
+    const results = { successful: [], failed: [], offline: false };
+
+    try {
+      // If we're effectively offline, queue all
+      // Note: The caller usually checks isOnline, but we can double check or just try/catch
+
+      // Process in parallel
+      const promises = items.map(async (item) => {
+        try {
+          await this.restockProduct(
+            item.productId,
+            storeId,
+            item.quantity,
+            item.reason,
+            userEmail
+          );
+          return { success: true, item };
+        } catch (err) {
+          console.error(`Failed to restock ${item.name}:`, err);
+          return { success: false, item, error: err };
+        }
+      });
+
+      const outcomes = await Promise.all(promises);
+
+      results.successful = outcomes.filter(o => o.success).map(o => o.item);
+      results.failed = outcomes.filter(o => !o.success);
+
+      // Check if any returned { offline: true } which is a special signature from restockProduct
+      // actually restockProduct returns { oldQty, newQty } OR { offline: true }
+      // But we are wrapping it above. 
+      // Wait, restockProduct handles its own offline queuing if it fails! 
+      // So if restockProduct returns { offline: true }, it technically "succeeded" in queuing.
+
+      return results;
+    } catch (err) {
+      console.error("Bulk restock fatal error:", err);
+      throw err;
+    }
+  },
+
+
+
+
+
+
+  async addImei(productId, imei, storeId, userEmail) {
+    try {
+      const { data: product, error: fetchErr } = await supabase
+        .from('dynamic_product')
+        .select('dynamic_product_imeis')
+        .eq('id', productId)
+        .single();
+
+      if (fetchErr) throw fetchErr;
+
+      const currentImeis = product.dynamic_product_imeis
+        ? product.dynamic_product_imeis.split(',').map(i => i.trim()).filter(Boolean)
+        : [];
+
+      if (currentImeis.map(i => i.toLowerCase()).includes(imei.toLowerCase())) {
+        throw new Error('IMEI already exists for this product.');
+      }
+
+      const newImeis = [...currentImeis, imei].join(',');
+
+      const { error: updateErr } = await supabase
+        .from('dynamic_product')
+        .update({ dynamic_product_imeis: newImeis })
+        .eq('id', productId);
+
+      if (updateErr) throw updateErr;
+
+      await this.updateInventoryFromImeis(
+        productId,
+        storeId,
+        currentImeis.length + 1,
+        userEmail,
+        'Added IMEI'
+      );
+
+      return { success: true };
+    } catch (err) {
+      // 🔥 OFFLINE FALLBACK
+
+      await inventoryCache.queueOfflineAction({
+        entity_type: 'imei',
+        operation: 'add',
+        entity_id: productId,
+        store_id: storeId,
+        data: { imei }
+      });
+
+      // ✅ Optimistic local increment (NO currentImeis needed)
+      const inventory = await inventoryCache.getInventoryByProductId(productId, storeId);
+      if (inventory) {
+        await inventoryCache.updateCachedInventory(
+          productId,
+          storeId,
+          inventory.available_qty + 1,
+          'Offline IMEI add'
+        );
+      }
+
+      return { offline: true };
+    }
   }
-}
-,
+  ,
 
-  
+
   async removeImei(productId, imei, storeId, userEmail) {
     // Get current product
     const { data: product, error: fetchErr } = await supabase
@@ -269,7 +311,7 @@ async addImei(productId, imei, storeId, userEmail) {
       .select('dynamic_product_imeis')
       .eq('id', productId)
       .single();
-    
+
     if (fetchErr) throw fetchErr;
 
     const currentImeis = product.dynamic_product_imeis
@@ -280,12 +322,12 @@ async addImei(productId, imei, storeId, userEmail) {
 
     // Remove IMEI
     const newImeis = currentImeis.filter(i => i.toLowerCase() !== imei.toLowerCase());
-    
+
     const { error: updateErr } = await supabase
       .from('dynamic_product')
       .update({ dynamic_product_imeis: newImeis.join(',') })
       .eq('id', productId);
-    
+
     if (updateErr) throw updateErr;
 
     // Update inventory count
@@ -297,24 +339,28 @@ async addImei(productId, imei, storeId, userEmail) {
 
 
 
-  async updateInventoryFromImeis(productId, storeId, newCount, userEmail, reason) {
+  async updateInventoryFromImeis(productId, storeId, totalImeiCount, userEmail, reason) {
     const { data: inv, error: fetchErr } = await supabase
       .from('dynamic_inventory')
-      .select('id, available_qty')
+      .select('id, available_qty, quantity_sold')
       .eq('dynamic_product_id', productId)
       .eq('store_id', storeId)
       .single();
-    
+
     if (fetchErr) return; // Inventory may not exist yet
 
+    // Calculate actual available quantity based on Total IMEIs - Sold Count
+    const quantitySold = inv.quantity_sold || 0;
+    const newAvailableQty = Math.max(0, totalImeiCount - quantitySold);
+
     const oldQty = inv.available_qty;
-    const difference = newCount - oldQty;
+    const difference = newAvailableQty - oldQty;
 
     if (difference !== 0) {
       await supabase
         .from('dynamic_inventory')
-        .update({ 
-          available_qty: newCount,
+        .update({
+          available_qty: newAvailableQty,
           updated_at: new Date().toISOString()
         })
         .eq('id', inv.id);
@@ -324,7 +370,7 @@ async addImei(productId, imei, storeId, userEmail) {
         dynamic_product_id: productId,
         dynamic_inventory_id: inv.id,
         old_quantity: oldQty,
-        new_quantity: newCount,
+        new_quantity: newAvailableQty,
         reason,
         updated_by_email: userEmail
       });
@@ -336,8 +382,28 @@ async addImei(productId, imei, storeId, userEmail) {
     const { error } = await supabase
       .from('product_inventory_adjustments_logs')
       .insert(data);
-    
+
     if (error) console.error('Failed to log adjustment:', error);
+  },
+
+  async deleteActivityLog(logId) {
+    const { error } = await supabase
+      .from('product_inventory_adjustments_logs')
+      .delete()
+      .eq('id', logId);
+
+    if (error) throw error;
+    return true;
+  },
+
+  async clearActivityLogs(storeId) {
+    const { error } = await supabase
+      .from('product_inventory_adjustments_logs')
+      .delete()
+      .eq('store_id', storeId);
+
+    if (error) throw error;
+    return true;
   },
 
   // ==================== PERMISSIONS ====================
@@ -389,9 +455,9 @@ async addImei(productId, imei, storeId, userEmail) {
       .eq('dynamic_product_id', productId)
       .eq('store_id', storeId)
       .order('sold_at', { ascending: true });
-    
+
     if (error) return [];
-    
+
     // Aggregate by day
     const byDay = {};
     (data || []).forEach(sale => {
@@ -400,7 +466,7 @@ async addImei(productId, imei, storeId, userEmail) {
       byDay[day].qty += sale.quantity;
       byDay[day].amount += Number(sale.amount);
     });
-    
+
     return Object.values(byDay);
   },
 
@@ -441,7 +507,7 @@ async addImei(productId, imei, storeId, userEmail) {
       .eq('dynamic_product_id', productId)
       .eq('store_id', storeId)
       .order('created_at', { ascending: false });
-    
+
     if (error) return [];
     return data || [];
   },
@@ -460,7 +526,7 @@ async addImei(productId, imei, storeId, userEmail) {
     // Get last 30 days sales
     const since = new Date();
     since.setDate(since.getDate() - 30);
-    
+
     const { data: sales } = await supabase
       .from('dynamic_sales')
       .select('quantity')

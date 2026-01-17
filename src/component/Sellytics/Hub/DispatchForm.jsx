@@ -1,278 +1,259 @@
-// DispatchForm.jsx - Enhanced Dispatch with Batch Selection (shadcn components replaced with plain HTML/Tailwind)
-import React, { useState } from "react";
+// DispatchForm.jsx - Enhanced Dispatch with Barcode Scanning & Batch Selection
+import React, { useRef, useEffect } from "react";
 import {
-  ArrowUpRight, 
-  Package, 
+  ArrowUpRight,
+  Package,
   Send,
   Loader2,
   Plus,
   FileText,
-  Hash,
   Minus,
   Trash2,
-  AlertCircle,
-  ChevronDown
+  ChevronDown,
+  Scan,
+  X,
+  Barcode
 } from "lucide-react";
-import { useSession } from "./useSession";
-import { supabase } from "../../../supabaseClient";
-import toast from "react-hot-toast";
+import { useEnhancedDispatch } from "./enterprise/hooks/useEnhancedDispatch";
 
 export default function DispatchForm({ warehouseId, clientId, inventory = [], onSuccess }) {
-  const { userId } = useSession();
-  const [dispatchItems, setDispatchItems] = useState([]);
-  const [notes, setNotes] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const {
+    dispatchItems,
+    notes,
+    setNotes,
+    isSubmitting,
+    totalItems,
+    scanner,
+    addItem,
+    updateItemQuantity,
+    updateItemProduct,
+    removeItem,
+    getProductInfo,
+    handleDispatch,
+    manualIdInput,
+    setManualIdInput,
+    handleManualIdLookup,
+  } = useEnhancedDispatch({ warehouseId, clientId, inventory, onSuccess });
 
-  const availableProducts = inventory.filter(item => item.available_qty > 0);
+  const scanInputRef = useRef(null);
 
-  const addItem = () => {
-    setDispatchItems(prev => [...prev, { productId: "", quantity: 1 }]);
-  };
-
-  const updateItem = (index, field, value) => {
-    setDispatchItems(prev => {
-      const updated = [...prev];
-      if (field === "productId") {
-        updated[index].productId = value;
-        updated[index].quantity = 1;
-      } else if (field === "quantity") {
-        const inv = availableProducts.find(i => i.product?.id?.toString() === updated[index].productId);
-        const maxQty = inv?.available_qty || 1;
-        updated[index].quantity = Math.max(1, Math.min(maxQty, parseInt(value) || 1));
-      }
-      return updated;
-    });
-  };
-
-  const removeItem = (index) => {
-    setDispatchItems(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const getProductInfo = (productId) => {
-    const inv = availableProducts.find(i => i.product?.id?.toString() === productId);
-    return {
-      name: inv?.product?.product_name || "Unknown",
-      available: inv?.available_qty || 0,
-      productType: inv?.product?.product_type || "STANDARD",
-      inventoryId: inv?.id
-    };
-  };
-
-  const handleDispatch = async () => {
-    if (dispatchItems.length === 0) {
-      toast.error("Add items to dispatch");
-      return;
+  // Focus scanner input when active
+  useEffect(() => {
+    if (scanner.isActive) {
+      setTimeout(() => scanInputRef.current?.focus(), 100);
     }
-
-    // Validate all items
-    for (const item of dispatchItems) {
-      const { available, name } = getProductInfo(item.productId);
-      if (!item.productId) {
-        toast.error("Select a product for all items");
-        return;
-      }
-      if (item.quantity > available) {
-        toast.error(`Insufficient stock for ${name}`);
-        return;
-      }
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      for (const item of dispatchItems) {
-        const { inventoryId } = getProductInfo(item.productId);
-
-        // Create ledger entry
-        await supabase.from("warehouse_ledger").insert({
-          warehouse_id: warehouseId,
-          warehouse_product_id: parseInt(item.productId),
-          client_id: clientId,
-          movement_type: "OUT",
-          movement_subtype: "DISPATCH",
-          quantity: item.quantity,
-          notes: notes || "Dispatched",
-          created_by: userId,
-        });
-
-        // Update inventory
-        const { data: currentInv } = await supabase
-          .from("warehouse_inventory")
-          .select("quantity, available_qty")
-          .eq("id", inventoryId)
-          .single();
-
-        if (currentInv) {
-          await supabase
-            .from("warehouse_inventory")
-            .update({
-              quantity: currentInv.quantity - item.quantity,
-              available_qty: currentInv.available_qty - item.quantity
-            })
-            .eq("id", inventoryId);
-        }
-      }
-
-      const totalQty = dispatchItems.reduce((sum, i) => sum + i.quantity, 0);
-      toast.success(`Successfully dispatched ${totalQty} items`);
-      
-      setDispatchItems([]);
-      setNotes("");
-      onSuccess?.();
-
-    } catch (error) {
-      console.error(error);
-      toast.error("Dispatch failed: " + error.message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const totalItems = dispatchItems.reduce((sum, i) => sum + i.quantity, 0);
-
-  if (availableProducts.length === 0) {
-    return (
-      <div className="bg-white rounded-xl shadow-lg border border-slate-200">
-        <div className="py-16 text-center">
-          <Package className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-xl font-medium text-slate-600 mb-2">No Stock Available</h3>
-          <p className="text-slate-400">There are no products available for dispatch</p>
-        </div>
-      </div>
-    );
-  }
+  }, [scanner.isActive]);
 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-lg sm:rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
-      {/* Compact Header */}
+      {/* Header with Scanner Toggle */}
       <div className="p-3 sm:p-4 bg-gradient-to-r from-rose-600 to-pink-600 rounded-t-lg sm:rounded-t-xl">
         <div className="flex items-center justify-between">
           <h2 className="text-sm sm:text-base font-semibold flex items-center gap-2 text-white">
             <ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5" />
             Dispatch / Ship Out
           </h2>
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] sm:text-xs font-medium bg-white/20 text-white">
-            <Package className="w-3 h-3" />
-            {totalItems}
-          </span>
+          <div className="flex items-center gap-2">
+            <div className="relative group">
+              <input
+                type="text"
+                placeholder="ID Retrieval..."
+                value={manualIdInput}
+                onChange={(e) => setManualIdInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleManualIdLookup(manualIdInput)}
+                className="px-3 py-1.5 w-32 sm:w-48 bg-white/10 border border-white/20 rounded-lg text-xs text-white placeholder:text-white/50 focus:bg-white focus:text-slate-900 focus:outline-none transition-all"
+              />
+              <button
+                onClick={() => handleManualIdLookup(manualIdInput)}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-white/50 hover:text-white"
+              >
+                <Send className="w-3 h-3" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={scanner.toggleScanner}
+              className={`p-1.5 rounded-lg transition ${scanner.isActive ? "bg-white text-rose-600" : "bg-white/20 text-white hover:bg-white/30"}`}
+            >
+              <Scan className="w-4 h-4" />
+            </button>
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] sm:text-xs font-medium bg-white/20 text-white">
+              <Package className="w-3 h-3" />
+              {totalItems}
+            </span>
+          </div>
         </div>
       </div>
+
+      {/* ENTERPRISE: Barcode Scanner Input */}
+      {scanner.isActive && (
+        <div className="p-3 border-b border-slate-200 dark:border-slate-700 bg-emerald-50 dark:bg-emerald-900/20">
+          <form onSubmit={scanner.handleInputSubmit} className="flex gap-2">
+            <div className="relative flex-1">
+              <Scan className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-600" />
+              <input
+                ref={scanInputRef}
+                type="text"
+                value={scanner.inputValue}
+                onChange={(e) => scanner.setInputValue(e.target.value)}
+                placeholder="Scan barcode to add product..."
+                className="w-full pl-10 pr-3 py-2.5 border border-emerald-300 rounded-lg bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                autoFocus
+              />
+            </div>
+            <button
+              type="button"
+              onClick={scanner.stopSession}
+              className="p-2.5 border border-slate-300 rounded-lg hover:bg-slate-100 transition"
+            >
+              <X className="w-4 h-4 text-slate-500" />
+            </button>
+          </form>
+          <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-2">
+            Scan a barcode or type SKU to auto-add products. Scanning a Serial ID automatically adds that unique item.
+          </p>
+        </div>
+      )}
 
       {/* Content */}
       <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
         {/* Dispatch Items */}
-        <div className="max-h-[350px] sm:max-h-[400px] overflow-y-auto space-y-2">
-          {dispatchItems.map((item, index) => {
-            const { available } = getProductInfo(item.productId);
-            const isOverLimit = item.quantity > available;
+        {dispatchItems.length === 0 ? (
+          <div className="py-8 text-center border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-lg">
+            <Package className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+            <p className="text-slate-500 text-sm">No items in dispatch list</p>
+            <button
+              onClick={() => addItem()}
+              className="text-rose-600 text-sm font-medium hover:underline mt-2"
+            >
+              Add Manually
+            </button>
+          </div>
+        ) : (
+          <div className="max-h-[350px] sm:max-h-[400px] overflow-y-auto space-y-3">
+            {dispatchItems.map((item, index) => {
+              const { available } = getProductInfo(item.productId);
 
-            return (
-              <div
-                key={index}
-                className="p-2.5 sm:p-3 bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-slate-200 dark:border-slate-700"
-              >
-                {/* Mobile: Stack, Desktop: Grid */}
-                <div className="space-y-2 sm:space-y-0 sm:grid sm:grid-cols-12 sm:gap-3 sm:items-end">
-                  {/* Product Select */}
-                  <div className="sm:col-span-6 space-y-1">
-                    <label className="flex items-center gap-1 text-[10px] sm:text-xs font-medium text-slate-700 dark:text-slate-300">
-                      <Package className="w-3 h-3" />
-                      Product
-                    </label>
-                    <div className="relative">
-                      <select
-                        value={item.productId}
-                        onChange={(e) => updateItem(index, "productId", e.target.value)}
-                        className="w-full px-3 py-2 pr-8 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-xs sm:text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-rose-500"
-                      >
-                        <option value="" disabled>Select product...</option>
-                        {availableProducts.map((inv) => {
-                          const disabled = dispatchItems.some(
-                            (d, i) => i !== index && d.productId === inv.product.id.toString()
-                          );
-                          return (
-                            <option 
-                              key={inv.product.id} 
-                              value={inv.product.id.toString()}
-                              disabled={disabled}
-                              className={disabled ? "text-slate-400" : ""}
-                            >
-                              {inv.product.product_name} ({inv.available_qty})
-                            </option>
-                          );
-                        })}
-                      </select>
-                      <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-                    </div>
-                  </div>
-
-                  {/* Quantity */}
-                  <div className="sm:col-span-4 space-y-1">
-                    <label className="flex items-center justify-between text-[10px] sm:text-xs font-medium text-slate-700 dark:text-slate-300">
-                      <span className="flex items-center gap-1">
-                        <Hash className="w-3 h-3" />
-                        Quantity
-                      </span>
-                      {item.productId && (
-                        <span className="text-slate-400 dark:text-slate-500">Max: {available}</span>
-                      )}
-                    </label>
-                    <div className="flex items-center gap-1.5 sm:gap-2">
+              return (
+                <div
+                  key={index}
+                  className="p-3 bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-slate-200 dark:border-slate-700"
+                >
+                  <div className="space-y-3">
+                    {/* Top Row: Product Select & Remove */}
+                    <div className="flex items-start gap-2">
+                      <div className="flex-1">
+                        <label className="block text-[10px] sm:text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                          Product
+                        </label>
+                        <div className="relative">
+                          <select
+                            value={item.productId}
+                            onChange={(e) => updateItemProduct(index, e.target.value)}
+                            className="w-full px-3 py-2 pr-8 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-xs sm:text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-rose-500"
+                          >
+                            <option value="" disabled>Select product...</option>
+                            {/* Use availableProducts from hook */}
+                            {inventory.filter(i => i.available_qty > 0).map((inv) => {
+                              const disabled = dispatchItems.some(
+                                (d, i) => i !== index && d.productId === inv.product.id.toString()
+                              );
+                              return (
+                                <option
+                                  key={inv.product.id}
+                                  value={inv.product.id.toString()}
+                                  disabled={disabled && false} // Allow duplicate product selection if needed, but logic prefers single row per product
+                                  className={disabled ? "text-slate-400" : ""}
+                                >
+                                  {inv.product.product_name} ({inv.available_qty})
+                                </option>
+                              );
+                            })}
+                          </select>
+                          <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+                        </div>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => updateItem(index, "quantity", item.quantity - 1)}
-                        disabled={item.quantity <= 1}
-                        className="h-8 w-8 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center active:scale-95"
+                        onClick={() => removeItem(index)}
+                        className="mt-6 p-2 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20"
                       >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <input
-                        type="number"
-                        min="1"
-                        max={available}
-                        value={item.quantity}
-                        onChange={(e) => updateItem(index, "quantity", e.target.value)}
-                        className={`flex-1 text-center h-8 border rounded-lg text-sm font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 ${
-                          isOverLimit ? "border-rose-500" : "border-slate-300 dark:border-slate-600"
-                        }`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => updateItem(index, "quantity", item.quantity + 1)}
-                        disabled={item.quantity >= available}
-                        className="h-8 w-8 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center active:scale-95"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                    {isOverLimit && (
-                      <p className="text-[9px] sm:text-[10px] text-rose-500 dark:text-rose-400 flex items-center gap-1">
-                        <AlertCircle className="w-3 h-3" />
-                        Exceeds available stock
-                      </p>
-                    )}
-                  </div>
 
-                  {/* Remove Button */}
-                  <div className="sm:col-span-2 flex sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={() => removeItem(index)}
-                      className="h-8 w-8 rounded-lg text-rose-500 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition flex items-center justify-center active:scale-95"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    </button>
+                    {/* Second Row: Quantity & Serials */}
+                    <div className="grid grid-cols-12 gap-3 items-start">
+                      <div className="col-span-5 sm:col-span-4">
+                        <label className="flex items-center justify-between text-[10px] sm:text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                          <span>Quantity</span>
+                          {item.productId && <span className="text-slate-400">Max: {available}</span>}
+                        </label>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => updateItemQuantity(index, -1)}
+                            disabled={item.quantity <= 1 || item.productType === "SERIALIZED"}
+                            className="h-9 w-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center disabled:opacity-50"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            value={item.quantity}
+                            onChange={(e) => updateItemQuantity(index, parseInt(e.target.value) - item.quantity)}
+                            className={`flex-1 h-9 text-center border border-slate-300 rounded-lg text-sm font-semibold ${item.productType === "SERIALIZED" ? "bg-slate-50 cursor-not-allowed" : ""}`}
+                            readOnly={item.productType === "SERIALIZED"}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => updateItemQuantity(index, 1)}
+                            disabled={item.quantity >= available || item.productType === "SERIALIZED"}
+                            className="h-9 w-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center disabled:opacity-50"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Scanned Serials Display */}
+                      <div className="col-span-12 sm:col-span-8 bg-white dark:bg-slate-800 p-2 rounded border border-slate-200 dark:border-slate-700">
+                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+                          <Barcode className="w-3 h-3" />
+                          Scanned IDs (will be flagged dispatched)
+                        </label>
+                        {item.scannedSerials && item.scannedSerials.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {item.scannedSerials.map((serial, sIdx) => (
+                              <span key={sIdx} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                {serial}
+                              </span>
+                            ))}
+                            {item.quantity > item.scannedSerials.length && (
+                              <span className="text-xs text-slate-400 italic py-0.5">
+                                + {item.quantity - item.scannedSerials.length} more (untracted)
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="text-xs text-slate-400 italic">
+                            No specific serials scanned yet.
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Add Item Button - Compact */}
         <button
           type="button"
-          onClick={addItem}
+          onClick={() => addItem()}
           className="w-full py-3 sm:py-4 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg hover:border-rose-400 dark:hover:border-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/10 transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 font-medium text-xs sm:text-sm active:scale-[0.98]"
         >
           <Plus className="w-4 h-4" />
@@ -298,8 +279,8 @@ export default function DispatchForm({ warehouseId, clientId, inventory = [], on
         <button
           onClick={handleDispatch}
           disabled={
-            dispatchItems.length === 0 || 
-            isSubmitting || 
+            dispatchItems.length === 0 ||
+            isSubmitting ||
             dispatchItems.some(i => !i.productId || i.quantity > getProductInfo(i.productId).available)
           }
           className="w-full h-11 sm:h-12 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm sm:text-base font-semibold rounded-lg transition flex items-center justify-center gap-2 active:scale-[0.98]"

@@ -10,6 +10,8 @@ import InventoryTable from "./InventoryTable";
 import TransferHistoryTable from "./TransferHistoryTable";
 import TransferModal from "./TransferModal";
 import TransferDetailsModal from "./TransferDetailsModal";
+import SyncStatusBadge from "../SalesDashboard/Component/SyncStatusBadge";
+import useOfflineSync from "../hooks/useOfflineSync";
 
 export default function StockTransfer() {
   const {
@@ -30,7 +32,13 @@ export default function StockTransfer() {
     refreshData,
     userId,
     ownerIdState,
+    isOnline,
+    pendingSyncCount,
+    lastSyncTime,
   } = useStockTransfer();
+
+  // Integrated offline sync handler
+  const { updateQueueCount, syncAll } = useOfflineSync(refreshData);
 
   const [showInv, setShowInv] = useState(false);
   const [showHist, setShowHist] = useState(false);
@@ -40,6 +48,15 @@ export default function StockTransfer() {
   const [selectedTransfer, setSelectedTransfer] = useState(null);
   const [destStore, setDestStore] = useState("");
   const [qty, setQty] = useState("");
+
+  const handleSuccess = async () => {
+    refreshData();
+    // Trigger immediate sync check
+    await updateQueueCount();
+    if (navigator.onLine) {
+      syncAll();
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4">
@@ -51,6 +68,30 @@ export default function StockTransfer() {
           <h1 className="text-4xl font-extrabold text-indigo-700 dark:text-indigo-400">
             Stock Transfer
           </h1>
+
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium border ${isOnline
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800'
+              : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800'
+              }`}>
+              <div className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
+              {isOnline ? 'System Online' : 'System Offline'}
+            </div>
+
+            {pendingSyncCount > 0 && (
+              <SyncStatusBadge
+                pendingCount={pendingSyncCount}
+                lastSyncTime={lastSyncTime}
+              />
+            )}
+
+            {loading && (
+              <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 text-sm font-medium animate-pulse">
+                <div className="w-1.5 h-1.5 bg-indigo-600 rounded-full animate-bounce"></div>
+                Updating...
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Access States */}
@@ -128,7 +169,7 @@ export default function StockTransfer() {
         setDestination={setDestStore}
         qty={qty}
         setQty={setQty}
-        onSuccess={refreshData}
+        onSuccess={handleSuccess}
         userId={userId}
         ownerId={ownerIdState}
       />
